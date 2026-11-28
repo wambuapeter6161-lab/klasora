@@ -30,6 +30,8 @@ const ROLES={
   dash:{title:'My Dashboard',sub:'Your class and learners at a glance.'}},
  accountant:{label:'Accountant',pages:['dashboard','students','fees','expenses','reports','communication'],add:['fees','expenses'],export:true,summary:'Finance modules and reports. Students are read-only',
   dash:{title:'Finance Dashboard',sub:'Fees, payments and expenses at a glance.'}},
+ librarian:{label:'Librarian',pages:['dashboard','library'],add:['library'],export:false,summary:'Library books, members, borrowing and returns',
+  dash:{title:'Librarian Dashboard',sub:'Books, borrowing and returns at a glance.'}},
  parent:{label:'Parent / Guardian',pages:['dashboard','attendance','exams','fees','communication'],add:[],export:false,summary:'View own child only. Cannot edit anything',
   dash:{title:'Parent Portal',sub:"Follow your child's attendance, results and fees."}}
 };
@@ -187,7 +189,7 @@ async function loadStudentsRemote(r){
 }
 
 function fbUserToLocal(p,schoolId){
- const titles={admin:'School Administrator',teacher:'Teacher',accountant:'School Accountant',parent:'Parent / Guardian'};
+ const titles={admin:'School Administrator',teacher:'Teacher',accountant:'School Accountant',parent:'Parent / Guardian',librarian:'Librarian'};
  return{id:'fb_'+p.uid,uid:p.uid,username:p.email,email:p.email,name:p.name||p.email,initials:schoolInitials(p.name||p.email),role:p.role,title:p.title||titles[p.role]||'',status:p.disabled===true?'Deactivated':'Active',schoolId,classes:p.classes||[],children:p.children||[],className:(p.classes&&p.classes[0])||'',linkPhone:p.linkPhone||'',phone:p.linkPhone?fmtPhone(p.linkPhone):'',disabled:p.disabled===true,mustChange:p.mustChangePassword===true};
 }
 async function loadAttendanceRemote(r){
@@ -206,10 +208,11 @@ async function loadResultsRemote(r){
    if(x.gen)RES.gen[k+'|'+x.cls]=x.gen;
   });
   if(r.profile.role!=='parent'){
-   const m=await KlasoraFirebase.loadMeta(r.schoolId,r.profile.role==='admin'?['config','stusubj','timetable']:r.profile.role==='teacher'?['config','stusubj','timetable']:['config']);
+   const m=await KlasoraFirebase.loadMeta(r.schoolId,r.profile.role==='admin'?['config','stusubj','timetable','libbooks','libmembers','libloans']:r.profile.role==='teacher'?['config','stusubj','timetable','libbooks','libmembers','libloans']:r.profile.role==='librarian'?['libbooks','libmembers','libloans']:['config']);
    if(m.config){if(m.config.subj)SUBJ={added:m.config.subj.added||{},removed:m.config.subj.removed||{}};if(Array.isArray(m.config.ts))TS=m.config.ts;}
    if(m.stusubj&&typeof m.stusubj==='object')STUSUBJ=m.stusubj;
-   if(m.timetable&&typeof m.timetable==='object'){TT=m.timetable;store.set('klasora_tt',JSON.stringify(TT));}
+   TT=(m.timetable&&typeof m.timetable==='object')?m.timetable:{};store.set('klasora_tt',JSON.stringify(TT));
+   LIB={books:Array.isArray(m.libbooks)?m.libbooks:[],members:Array.isArray(m.libmembers)?m.libmembers:[],loans:Array.isArray(m.libloans)?m.libloans:[]};
    if(r.profile.role==='admin')try{ttAuto();}catch(e){}
   }
  }catch(e){setTimeout(()=>toast('Could not load exam results ('+(e.code||'error')+').'),1300);}
@@ -278,7 +281,8 @@ function userFromFirebase(r){
  const F=(r.school&&r.school.features)||{};PAGE_OFF=new Set();Object.keys(FEATURE_PAGES).forEach(k=>{if(F[k]===false)FEATURE_PAGES[k].forEach(x=>PAGE_OFF.add(x));});
  if(p.role==='parent'&&F.parents===false)throw new Error('The parent portal is not available for this school.');
  if(p.role==='teacher'&&F.teachers===false)throw new Error('The teacher portal is not available for this school.');
- const titles={admin:'School Administrator',teacher:'Teacher',accountant:'School Accountant',parent:'Parent / Guardian'};
+ if(p.role==='librarian'&&F.library===false)throw new Error('The library is not available for this school.');
+ const titles={admin:'School Administrator',teacher:'Teacher',accountant:'School Accountant',parent:'Parent / Guardian',librarian:'Librarian'};
  return{id:'fb_'+r.user.uid,uid:r.user.uid,username:r.user.email,email:r.user.email,name,initials:schoolInitials(name),role:p.role,title:p.title||titles[p.role],status:'Active',
   schoolId:r.schoolId,schoolCode:r.school.code||r.schoolId,schoolName:r.school.name,poBox:r.school.poBox||'',
   classes:p.classes||[],children:p.children||[],className:(p.classes&&p.classes[0])||'',linkPhone:p.linkPhone||'',phone:p.linkPhone?fmtPhone(p.linkPhone):'',disabled:p.disabled===true,mustChange:p.mustChangePassword===true};
@@ -395,13 +399,14 @@ function showPage(page){
  $('dashboardPage').classList.toggle('hidden',!(isDash&&isAdmin));
  $('roleDashboardPage').classList.toggle('hidden',!(isDash&&!isAdmin));
  const customExams=page==='exams'&&(currentUser.role==='teacher'||currentUser.role==='parent');
- $('genericPage').classList.toggle('hidden',isDash||page==='settings'||page==='backup'||page==='register'||page==='subjects'||page==='classteachers'||page==='allstudents'||page==='timetable'||customExams);
+ $('genericPage').classList.toggle('hidden',isDash||page==='settings'||page==='backup'||page==='register'||page==='subjects'||page==='classteachers'||page==='allstudents'||page==='timetable'||page==='library'||customExams);
  $('examsPage').classList.toggle('hidden',!customExams);
  $('subjectsPage').classList.toggle('hidden',page!=='subjects');
  $('classTeachersPage').classList.toggle('hidden',page!=='classteachers');
  $('allStudentsPage').classList.toggle('hidden',page!=='allstudents');
  $('registerPage').classList.toggle('hidden',page!=='register');
  $('timetablePage').classList.toggle('hidden',page!=='timetable');
+ $('libraryPage').classList.toggle('hidden',page!=='library');
  $('settingsPage').classList.toggle('hidden',page!=='settings');
  $('backupPage').classList.toggle('hidden',page!=='backup');
  navItems.forEach(n=>n.classList.toggle('active',n.dataset.page===page));
@@ -421,6 +426,7 @@ function showPage(page){
  if(page==='backup')renderBackup();
  if(page==='register')renderRegister();
  if(page==='timetable')renderTimetable();
+ if(page==='library')renderLibrary();
  if(customExams)renderExams();
  if(page==='subjects')renderSubjects();
  if(page==='classteachers')renderClassTeachers();
@@ -510,10 +516,10 @@ let pendingLogo='';
 const stuDocId=adm=>String(adm).trim().toUpperCase().replaceAll('/','_');
 function renderAccountantManager(){
  const box=$('accountantPanel');if(!box)return;
- const list=USERS.filter(u=>u.role==='accountant'||u.role==='teacher'||u.role==='parent');
+ const list=USERS.filter(u=>u.role==='accountant'||u.role==='teacher'||u.role==='parent'||u.role==='librarian');
  const clsOpts=classKeys().map(c=>`<option>${escH(c)}</option>`).join('');
- const roleTxt=u=>u.role==='teacher'?'Teacher'+(u.className?', '+escH(u.className):''):u.role==='parent'?'Parent'+((u.children||[]).length?', '+u.children.length+' learner'+(u.children.length===1?'':'s'):''):'Accountant';
- box.innerHTML=`<div class="panel-heading"><div><h3>Staff &amp; Parent Accounts</h3><p>Create sign-in accounts for teachers and accountants. To add a parent, open Parents &amp; Guardians and tap Add New. Everyone must replace the temporary password on first login.</p></div></div><div class="form-fields"><div class="field"><label>Account type</label><select id="newAccRole"><option value="accountant">Accountant</option><option value="teacher">Teacher</option></select></div><div class="field hidden" id="newAccClassWrap"><label>Class taught</label><select id="newAccClass">${clsOpts}</select></div><div class="field"><label>Full name</label><input id="newAccName" placeholder="e.g. Mary Wanjiku"></div><div class="field"><label>Email</label><input id="newAccEmail" type="email" placeholder="name@example.com"></div><div class="field"><label>Temporary password</label><input id="newAccTemp" type="text" placeholder="At least 8 characters"></div></div><div class="modal-actions"><button type="button" class="btn btn-primary" id="createAccountant">＋ Create Account</button></div><div class="streams-box"><h4>Accounts in this school</h4>${list.length?list.map(u=>`<div class="access-row"><span>${escH(u.name)}<small style="display:block;color:#8290a4">${escH(u.email||u.username)} · ${roleTxt(u)}</small></span><span>${u.disabled?'Deactivated':(u.mustChange?'Temporary password':'Active')} <button type="button" class="reg-btn" data-acc="${escH(u.uid)}">${u.disabled?'Activate':'Deactivate'}</button></span></div>`).join(''):'<p class="su-hint">No accounts have been created yet.</p>'}</div>`;
+ const roleTxt=u=>u.role==='teacher'?'Teacher'+(u.className?', '+escH(u.className):''):u.role==='parent'?'Parent'+((u.children||[]).length?', '+u.children.length+' learner'+(u.children.length===1?'':'s'):''):u.role==='librarian'?'Librarian':'Accountant';
+ box.innerHTML=`<div class="panel-heading"><div><h3>Staff &amp; Parent Accounts</h3><p>Create sign-in accounts for teachers, accountants and librarians. To add a parent, open Parents &amp; Guardians and tap Add New. Everyone must replace the temporary password on first login.</p></div></div><div class="form-fields"><div class="field"><label>Account type</label><select id="newAccRole"><option value="accountant">Accountant</option><option value="teacher">Teacher</option><option value="librarian">Librarian</option></select></div><div class="field hidden" id="newAccClassWrap"><label>Class taught</label><select id="newAccClass">${clsOpts}</select></div><div class="field"><label>Full name</label><input id="newAccName" placeholder="e.g. Mary Wanjiku"></div><div class="field"><label>Email</label><input id="newAccEmail" type="email" placeholder="name@example.com"></div><div class="field"><label>Temporary password</label><input id="newAccTemp" type="text" placeholder="At least 8 characters"></div></div><div class="modal-actions"><button type="button" class="btn btn-primary" id="createAccountant">＋ Create Account</button></div><div class="streams-box"><h4>Accounts in this school</h4>${list.length?list.map(u=>`<div class="access-row"><span>${escH(u.name)}<small style="display:block;color:#8290a4">${escH(u.email||u.username)} · ${roleTxt(u)}</small></span><span>${u.disabled?'Deactivated':(u.mustChange?'Temporary password':'Active')} <button type="button" class="reg-btn" data-acc="${escH(u.uid)}">${u.disabled?'Activate':'Deactivate'}</button></span></div>`).join(''):'<p class="su-hint">No accounts have been created yet.</p>'}</div>`;
  box.querySelectorAll('[data-acc]').forEach(b=>b.onclick=async()=>{
   const u=USERS.find(x=>x.uid===b.dataset.acc);if(!u)return;const off=!u.disabled;
   if(off&&!confirm('Deactivate '+u.name+'? They will not be able to sign in until you activate the account again.'))return;
@@ -1512,7 +1518,8 @@ const LOGIN_ROLES={
  admin:{label:'Administrator',sub:'Sign in with the email and password issued when your school was registered.'},
  teacher:{label:'Teacher',sub:'Sign in with the email and password your school administrator created for you.'},
  accountant:{label:'Accountant',sub:'Sign in with the email and password your school administrator created for you.'},
- parent:{label:'Parent',sub:'Sign in with the email and password your child’s school created for you.'}
+ parent:{label:'Parent',sub:'Sign in with the email and password your child’s school created for you.'},
+ librarian:{label:'Librarian',sub:'Sign in with the email and password your school administrator created for you.'}
 };
 let loginRole=store.get('klasora_login_role');if(!LOGIN_ROLES[loginRole])loginRole='admin';
 function setLoginRole(r){
@@ -3157,3 +3164,55 @@ const KLASORA_BUILD='__BUILD__';
 /* ===== Features the Super Admin has switched off for this school ===== */
 var PAGE_OFF=new Set();
 var FEATURE_PAGES={students:['students','allstudents'],parents:['parents'],teachers:['teachers','classteachers','classes'],register:['register'],attendance:['attendance'],subjects:['subjects','selsubjects'],exams:['exams'],fees:['fees'],expenses:['expenses'],library:['library'],transport:['transport'],inventory:['inventory'],communication:['communication'],timetable:['timetable'],reports:['reports']};
+
+/* ===== Library (books, members, borrowing) and the Librarian role ===== */
+var LIB={books:[],members:[],loans:[]};
+const libDate=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const libToday=()=>libDate(new Date());
+const libPlus=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return libDate(d);};
+const libId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const libOut=id=>LIB.loans.filter(l=>l.bookId===id&&!l.returned).length;
+const libAvail=b=>Math.max(0,(+b.copies||0)-(+b.bad||0)-libOut(b.id));
+const libBook=id=>LIB.books.find(b=>b.id===id)||{title:'(removed book)'};
+const libMem=id=>LIB.members.find(m=>m.id===id)||{name:'(removed member)',adm:'',cls:''};
+function libStats(){
+ const t=libToday(),soon=libPlus(t,3),act=LIB.loans.filter(l=>!l.returned);
+ const total=LIB.books.reduce((n,b)=>n+(+b.copies||0),0),bad=LIB.books.reduce((n,b)=>n+(+b.bad||0),0);
+ return{total,bad,avail:Math.max(0,total-bad-act.length),out:act.length,over:act.filter(l=>l.due<t).length,pend:act.filter(l=>l.due>=t&&l.due<=soon).length,mem:LIB.members.filter(m=>m.type!=='Teacher').length};}
+function libSave(...ks){const m={libbooks:LIB.books,libmembers:LIB.members,libloans:LIB.loans};ks.forEach(k=>saveMetaRemote(k,m[k]));}
+let libTab='books';
+const libEdit=()=>currentUser&&['admin','librarian'].includes(currentUser.role);
+function renderLibrary(){
+ const edit=libEdit(),s=libStats(),t=libToday();if(!edit)libTab='books';
+ const tabs=edit?[['books','Books'],['issue','Issue & Return'],['members','Members']]:[['books','Books']];
+ let body='';
+ if(libTab==='books'){
+  body=(edit?`<div class="lib-form"><input id="lbTitle" placeholder="Book title"><input id="lbAuthor" placeholder="Author"><select id="lbCat">${['Textbook','Storybook','Fiction','Reference','Other'].map(x=>`<option>${x}</option>`).join('')}</select><input id="lbCopies" type="number" min="1" value="1"><button type="button" class="reg-btn" data-lib="addbook">Add Book</button></div>`:'')
+   +`<input id="libQ" class="lib-q" placeholder="Search title, author or category">`
+   +`<div class="tt-wrap"><table class="tt lib"><thead><tr><th>TITLE</th><th>AUTHOR</th><th>TYPE</th><th>COPIES</th><th>AVAILABLE</th><th>LOST / DAMAGED</th>${edit?'<th></th>':''}</tr></thead><tbody>${LIB.books.map(b=>`<tr data-q="${escH((b.title+' '+b.author+' '+b.cat).toLowerCase())}"><td class="l">${escH(b.title)}</td><td class="l">${escH(b.author)}</td><td>${escH(b.cat)}</td><td>${b.copies}</td><td>${libAvail(b)}</td><td>${b.bad||0}</td>${edit?`<td><button type="button" class="lib-btn" data-lib="bad" data-id="${b.id}">Lost/Damaged</button><button type="button" class="lib-btn" data-lib="delbook" data-id="${b.id}">Remove</button></td>`:''}</tr>`).join('')||`<tr><td colspan="7">No books registered yet.</td></tr>`}</tbody></table></div>`;
+ }else if(libTab==='issue'){
+  const bo=LIB.books.filter(b=>libAvail(b)>0).map(b=>`<option value="${b.id}">${escH(b.title)} (${libAvail(b)} left)</option>`).join(''),mo=LIB.members.map(m=>`<option value="${m.id}">${escH(m.name)}${m.adm?' · '+escH(m.adm):''}</option>`).join('');
+  const act=LIB.loans.filter(l=>!l.returned).sort((a,b)=>a.due.localeCompare(b.due));
+  body=`<div class="lib-form"><select id="liBook"><option value="">Choose book</option>${bo}</select><select id="liMem"><option value="">Choose member</option>${mo}</select><input id="liDue" type="date" value="${libPlus(t,14)}"><button type="button" class="reg-btn" data-lib="issue">Issue Book</button></div>`
+   +`<div class="tt-wrap"><table class="tt lib"><thead><tr><th>BOOK</th><th>BORROWED BY</th><th>ISSUED</th><th>DUE</th><th>STATUS</th><th></th></tr></thead><tbody>${act.map(l=>{const late=l.due<t,days=Math.round((new Date(t)-new Date(l.due))/864e5);return`<tr><td class="l">${escH(libBook(l.bookId).title)}</td><td class="l">${escH(libMem(l.memId).name)}</td><td>${l.issued}</td><td>${l.due}</td><td class="${late?'lib-over':''}">${late?'Overdue '+days+' day'+(days===1?'':'s'):'On loan'}</td><td><button type="button" class="lib-btn" data-lib="return" data-id="${l.id}">Return</button><button type="button" class="lib-btn" data-lib="lost" data-id="${l.id}">Lost</button></td></tr>`}).join('')||`<tr><td colspan="6">No books are out right now.</td></tr>`}</tbody></table></div>`;
+ }else{
+  body=`<div class="lib-form"><input id="lmName" placeholder="Full name"><input id="lmAdm" placeholder="Admission no."><input id="lmCls" placeholder="Class"><select id="lmType"><option>Learner</option><option>Teacher</option></select><button type="button" class="reg-btn" data-lib="addmem">Add Member</button></div>`
+   +`<div class="tt-wrap"><table class="tt lib"><thead><tr><th>NAME</th><th>ADM NO.</th><th>CLASS</th><th>TYPE</th><th>BOOKS OUT</th><th></th></tr></thead><tbody>${LIB.members.map(m=>`<tr><td class="l">${escH(m.name)}</td><td>${escH(m.adm)}</td><td>${escH(m.cls)}</td><td>${escH(m.type)}</td><td>${LIB.loans.filter(l=>l.memId===m.id&&!l.returned).length}</td><td><button type="button" class="lib-btn" data-lib="delmem" data-id="${m.id}">Remove</button></td></tr>`).join('')||`<tr><td colspan="6">No members registered yet.</td></tr>`}</tbody></table></div>`;
+ }
+ $('libraryPage').innerHTML=`<div class="reg-banner ex-banner"><div class="reg-title"><span class="reg-month">LIBRARY</span><span class="reg-year">${s.total} BOOKS</span><small>${s.avail} available · ${s.out} borrowed · ${s.over} overdue</small></div></div><div class="sj-chips">${tabs.map(x=>`<button type="button" class="sj-chip${x[0]===libTab?' on':''}" data-lib="tab" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>${body}`;}
+$('libraryPage').addEventListener('click',e=>{
+ const b=e.target.closest('[data-lib]');if(!b)return;const a=b.dataset.lib,id=b.dataset.id,t=libToday();
+ if(a==='tab'){libTab=b.dataset.t;renderLibrary();return;}
+ if(!libEdit())return;const v=i=>$(i).value.trim();
+ if(a==='addbook'){const title=v('lbTitle').slice(0,120),copies=Math.floor(+$('lbCopies').value);if(!title||!(copies>=1)){toast('Enter the book title and the number of copies.');return}LIB.books.push({id:libId(),title,author:v('lbAuthor').slice(0,80),cat:$('lbCat').value,copies,bad:0});libSave('libbooks');renderLibrary();toast('Book added.');}
+ else if(a==='delbook'){if(libOut(id)){toast('That book is borrowed. Return it first.');return}if(!confirm('Remove this book from the library?'))return;LIB.books=LIB.books.filter(x=>x.id!==id);libSave('libbooks');renderLibrary();}
+ else if(a==='bad'){const bk=LIB.books.find(x=>x.id===id);if(!bk)return;const n=Math.floor(+prompt('How many copies are lost or damaged?','1'));if(!(n>=1)||(+bk.bad||0)+n>bk.copies-libOut(id)){toast('Enter a valid number of copies.');return}bk.bad=(+bk.bad||0)+n;libSave('libbooks');renderLibrary();toast('Recorded.');}
+ else if(a==='issue'){const bid=$('liBook').value,mid=$('liMem').value,due=$('liDue').value,bk=LIB.books.find(x=>x.id===bid);if(!bk||!mid||!due){toast('Choose the book, the member and the return date.');return}if(due<t){toast('The return date cannot be in the past.');return}if(libAvail(bk)<1){toast('No copies of that book are available.');return}if(LIB.loans.some(l=>!l.returned&&l.bookId===bid&&l.memId===mid)){toast('This member already has that book.');return}LIB.loans.push({id:libId(),bookId:bid,memId:mid,issued:t,due,returned:''});libSave('libloans');renderLibrary();toast('Book issued.');}
+ else if(a==='return'){const l=LIB.loans.find(x=>x.id===id);if(!l)return;l.returned=t;libSave('libloans');renderLibrary();toast('Book returned.');}
+ else if(a==='lost'){const l=LIB.loans.find(x=>x.id===id),bk=l&&LIB.books.find(x=>x.id===l.bookId);if(!l||!confirm('Mark this book as lost? It will no longer count as available.'))return;l.returned=t;l.lost=true;if(bk)bk.bad=(+bk.bad||0)+1;libSave('libloans','libbooks');renderLibrary();toast('Recorded as lost.');}
+ else if(a==='addmem'){const name=v('lmName').slice(0,80);if(name.length<2){toast('Enter the member name.');return}LIB.members.push({id:libId(),name,adm:v('lmAdm').slice(0,20),cls:v('lmCls').slice(0,30),type:$('lmType').value});libSave('libmembers');renderLibrary();toast('Member added.');}
+ else if(a==='delmem'){if(LIB.loans.some(l=>!l.returned&&l.memId===id)){toast('This member still has books out.');return}if(!confirm('Remove this member?'))return;LIB.members=LIB.members.filter(x=>x.id!==id);libSave('libmembers');renderLibrary();}
+});
+$('libraryPage').addEventListener('input',e=>{if(e.target.id!=='libQ')return;const q=e.target.value.toLowerCase();document.querySelectorAll('#libraryPage tr[data-q]').forEach(r=>{r.style.display=r.dataset.q.includes(q)?'':'none';});});
+DASH_STATS.librarian=()=>{const s=libStats();return[['Total Books',String(s.total),'all registered books','blue','▥'],['Available Books',String(s.avail),'ready for borrowing','green','✓'],['Borrowed Books',String(s.out),'currently with members','purple','↗'],['Overdue Books',String(s.over),'past their return date','orange','⏰'],['Registered Students',String(s.mem),'with library access','blue','♙'],['Pending Returns',String(s.pend),'due within 3 days','purple','◷'],['Lost/Damaged Books',String(s.bad),'reported lost or damaged','orange','!']];};
+(()=>{const s=document.createElement('style');s.textContent='.lib-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}.lib-form input,.lib-form select,.lib-q{padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;width:100%;box-sizing:border-box}.lib-q{margin:0 0 10px}.lib-btn{border:1px solid var(--line);background:#f1f5fb;border-radius:6px;padding:5px 8px;font-size:11px;margin:2px;cursor:pointer}.tt.lib{min-width:600px}.tt.lib td.l{text-align:left}.lib-over{color:#b42318;font-weight:700}';document.head.appendChild(s);})();
