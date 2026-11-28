@@ -255,6 +255,20 @@ let sheetActs=[];
 function openSheet(eyebrow,title,body,acts){$('sheetEyebrow').textContent=eyebrow;$('sheetTitle').textContent=title;$('sheetBody').innerHTML=body;const box=$('sheetActions');box.innerHTML='';(acts||[]).forEach(a=>{const b=document.createElement('button');b.type='button';b.className='btn '+(a.cls||'soft');b.textContent=a.label;b.onclick=a.fn;box.appendChild(b)});$('sheetModal').classList.remove('hidden')}
 function closeSheet(){$('sheetModal').classList.add('hidden')}
 function sheetMsg(t){const m=$('sheetMsg');if(m)m.textContent=t}
+const FEATURE_LIST=[['students','Students'],['parents','Parents and parent portal'],['teachers','Teachers and teacher portal'],['register','Class Register'],['attendance','Attendance'],['subjects','Subjects'],['exams','Examinations'],['fees','Fees & Payments'],['expenses','Expenses'],['library','Library'],['transport','Transport'],['inventory','Inventory'],['communication','Communication'],['timetable','Timetable'],['reports','Reports & Analytics']];
+async function mirrorFeatures(code,features){if(!code||!bReady)return false;try{await updateDoc(doc(dbB,'schools',String(code).toUpperCase()),{features});return true}catch(e){return false}}
+function manageFeatures(id){
+  const s=getSchool(id);if(!s)return;const f=s.features||{};
+  const row='display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(128,128,128,.25)';
+  const body=`<p class="sheet-note"><b>${safe(s.name)}</b> · ${safe(s.code)}<br>Tick the features this school has. Unticked features are hidden for everyone in that school.</p><div style="max-height:46vh;overflow:auto">${FEATURE_LIST.map(([k,l])=>`<label style="${row}"><input type="checkbox" data-feat="${k}" style="width:20px;height:20px"${f[k]===false?'':' checked'}> ${safe(l)}</label>`).join('')}</div>`;
+  openSheet('SCHOOL FEATURES','Choose features',body,[{label:'Cancel',cls:'soft',fn:closeSheet},{label:'SAVE',cls:'primary',fn:async()=>{
+    const out={};document.querySelectorAll('#sheetBody [data-feat]').forEach(c=>{out[c.dataset.feat]=c.checked});
+    try{await saveSchool(Object.assign({},s,{features:out}));}catch(e){sheetMsg('Could not save: '+(e.message||e));return}
+    const ok=await mirrorFeatures(s.code,out);
+    closeSheet();
+    if(!ok)alert('Saved here, but the School System link is OFF or the school was not found there, so the school will not see the change yet. Sign out, sign in again, then open Features and Save again.');
+  }}]);
+}
 function manageSub(id){
   const s=getSchool(id);if(!s)return;
   const live=isLive(s);
@@ -371,6 +385,7 @@ $('sheetClose').onclick=closeSheet;$('sheetModal').addEventListener('click',e=>{
 $('closeModal').onclick=$('closeDetail').onclick=()=>$('detailModal').classList.add('hidden');
 $('deleteSchool').onclick=deleteSchool;
 $('detailSubscription').onclick=()=>{const id=selectedId;manageSub(id)};
+$('detailFeatures').onclick=()=>{const id=selectedId;manageFeatures(id)};
 $('profileForm').addEventListener('submit',async e=>{e.preventDefault();ls.set(PROFILE,JSON.stringify({name:$('profileName').value.trim(),email:$('profileEmail').value.trim(),company:$('profileCompany').value.trim(),phone:$('profilePhone').value.trim()}));renderProfile();$('profileMessage').textContent='Saving…';const ok=await syncProfileUp();$('profileMessage').textContent=ok?'Profile saved to your account.':'Profile saved on this device. Allow the superAdminProfile collection in Firestore rules to sync it across devices.'});
 $('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.add('hidden')});
 
