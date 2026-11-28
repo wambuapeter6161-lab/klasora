@@ -137,7 +137,7 @@ let currentUser=null,lastActive=Date.now(),lastSaved=0;
 const $=id=>document.getElementById(id);
 const navItems=[...document.querySelectorAll('.nav-item')];
 
-function canView(page){if(page==='classteachers'||page==='backup')return false;if(page==='allstudents')return currentUser.role==='admin';if(page==='selsubjects')return currentUser.role==='teacher'&&gradeOf(TEACHER_CLASS)==='Grade 9';const p=ROLES[currentUser.role].pages;return p==='*'||p.includes(page)}
+function canView(page){if(page==='classteachers'||page==='backup')return false;if(window.PAGE_OFF&&PAGE_OFF.has(page))return false;if(page==='allstudents')return currentUser.role==='admin';if(page==='selsubjects')return currentUser.role==='teacher'&&gradeOf(TEACHER_CLASS)==='Grade 9';const p=ROLES[currentUser.role].pages;return p==='*'||p.includes(page)}
 function canAdd(page){if(page==='attendance')return false;const a=ROLES[currentUser.role].add;return a==='*'||a.includes(page)}
 
 function getModule(page){
@@ -275,6 +275,9 @@ async function loadUsersRemote(r){
 function userFromFirebase(r){
  const p=r.profile,name=p.name||r.user.email;
  if(!ROLES[p.role])throw new Error('This account has no valid role. Contact your school administrator.');
+ const F=(r.school&&r.school.features)||{};PAGE_OFF=new Set();Object.keys(FEATURE_PAGES).forEach(k=>{if(F[k]===false)FEATURE_PAGES[k].forEach(x=>PAGE_OFF.add(x));});
+ if(p.role==='parent'&&F.parents===false)throw new Error('The parent portal is not available for this school.');
+ if(p.role==='teacher'&&F.teachers===false)throw new Error('The teacher portal is not available for this school.');
  const titles={admin:'School Administrator',teacher:'Teacher',accountant:'School Accountant',parent:'Parent / Guardian'};
  return{id:'fb_'+r.user.uid,uid:r.user.uid,username:r.user.email,email:r.user.email,name,initials:schoolInitials(name),role:p.role,title:p.title||titles[p.role],status:'Active',
   schoolId:r.schoolId,schoolCode:r.school.code||r.schoolId,schoolName:r.school.name,poBox:r.school.poBox||'',
@@ -3150,3 +3153,7 @@ const KLASORA_BUILD='__BUILD__';
  setTimeout(check,4000);setInterval(check,180000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
 })();
+
+/* ===== Features the Super Admin has switched off for this school ===== */
+var PAGE_OFF=new Set();
+var FEATURE_PAGES={students:['students','allstudents'],parents:['parents'],teachers:['teachers','classteachers','classes'],register:['register'],attendance:['attendance'],subjects:['subjects','selsubjects'],exams:['exams'],fees:['fees'],expenses:['expenses'],library:['library'],transport:['transport'],inventory:['inventory'],communication:['communication'],timetable:['timetable'],reports:['reports']};
