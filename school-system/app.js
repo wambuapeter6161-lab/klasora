@@ -1836,6 +1836,9 @@ function refreshDashLive(){
  if(isLive('teachers')||STAFF.length)set('staff',staffStats()[1][1],isLive('teachers')?'':'Your records');
  {const T=feeTotals(),n=document.querySelector('[data-stat="fees"] .stat-number'),t=document.querySelector('[data-stat="fees"] .trend');if(n)n.textContent=kshC(T.paid).replace('KSh ','');if(t)t.textContent=(T.fee?Math.round(T.paid/T.fee*100):0)+'%';const fs=document.querySelector('[data-stat="fees"] .stat-foot span:last-child');if(fs&&fs!==t)fs.textContent='of fees collected';}
  if(isLive('students')){const c=document.querySelector('[data-stat="students"] .trend');if(c)c.textContent='Imported data';}
+ {const foot=(k,txt)=>{const f=document.querySelector('[data-stat="'+k+'"] .stat-foot span');if(f)f.textContent=txt;};
+  const st=typeof stuNums==='function'?stuNums().total:0,sf=typeof staffStats==='function'?Number(staffStats()[1][1]||0):0;
+  foot('students',st?'Registered students':'No students yet');foot('staff',sf?'Teaching staff on record':'No staff yet');}
  const summary=$('dashboardSummaryBody');
  if(summary){
   const studentCount=typeof stuNums==='function'?stuNums().total:0;
