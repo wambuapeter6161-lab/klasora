@@ -1,13 +1,13 @@
-name: Publish School System (GitHub Pages)
+name: Publish Klasora to GitHub Pages
 
 on:
   push:
     branches: [main]
     paths:
-      - 'school-system/**'
-      - 'superadmin.*'
-      - 'klasora-icon.svg'
-      - 'assets/**'
+      - 'klasora-main/school-system/**'
+      - 'klasora-main/superadmin.*'
+      - 'klasora-main/klasora-icon.svg'
+      - 'klasora-main/assets/**'
       - '.github/workflows/pages-school.yml'
   workflow_dispatch:
 
@@ -26,16 +26,16 @@ jobs:
       - name: Build site (School System + Super Admin)
         run: |
           mkdir -p _site/superadmin
-          cp -r school-system/. _site/
+          cp -r klasora-main/school-system/. _site/
           B=${GITHUB_SHA::7}
           sed -i "s/__BUILD__/$B/g" _site/app.js
           echo "{\"v\":\"$B\"}" > _site/version.json
           rm -rf _site/school-desktop
-          cp superadmin.js superadmin.css klasora-icon.svg _site/superadmin/
-          cp superadmin.html _site/superadmin/index.html
+          cp klasora-main/superadmin.js klasora-main/superadmin.css klasora-main/klasora-icon.svg _site/superadmin/
+          cp klasora-main/superadmin.html _site/superadmin/index.html
           sed -i "s/__BUILD__/$B/g" _site/superadmin/superadmin.js
           echo "{\"v\":\"$B\"}" > _site/superadmin/version.json
-          if [ -d assets ]; then cp -r assets _site/superadmin/assets; fi
+          if [ -d klasora-main/assets ]; then cp -r klasora-main/assets _site/superadmin/assets; fi
       - name: Publish to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:
@@ -43,4 +43,3 @@ jobs:
           publish_dir: ./_site
           publish_branch: gh-pages
           force_orphan: true
-          
