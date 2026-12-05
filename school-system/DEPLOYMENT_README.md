@@ -1,14 +1,10 @@
 # KLASORA V4 — GitHub package
 
-## Publish the current web app with GitHub Pages
+## Publish this repository with GitHub Pages
 
-1. Create a GitHub repository.
-2. Upload the contents of this folder (not the ZIP itself) to the repository root.
-3. In GitHub, open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**, select `main` and `/ (root)`, then Save.
-5. Open the Pages URL GitHub provides. The app entry point is `index.html`.
+The root-level `.github/workflows/pages-school.yml` workflow builds the School System from `klasora-main/school-system/` and publishes it to the `gh-pages` branch. Push to `main` or run the workflow manually from **Actions**.
 
-Keep `index.html`, `app.js`, `style.css`, the icon files and `manifest.webmanifest` together in the repository root.
+After the workflow succeeds, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select `gh-pages` and `/ (root)`, then Save. Open the Pages URL GitHub provides. The school app is at that URL; Super Admin is at `/superadmin/`.
 
 ## Firestore rules
 
