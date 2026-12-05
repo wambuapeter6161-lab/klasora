@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="klasora-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <title>Klasora | School Management</title>
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=21" />
   <script>if(/Electron/i.test(navigator.userAgent))document.documentElement.classList.add('klasora-win');</script>
 </head>
 <body>
@@ -36,6 +36,7 @@
         <div class="field"><label for="loginPass">Password</label><div class="pw-wrap"><input id="loginPass" type="password" placeholder="Enter your password" /><button type="button" class="pw-toggle" id="pwToggle">Show</button></div></div>
         <button type="submit" class="btn btn-primary login-btn">Sign In</button>
       </form>
+      <button type="button" class="btn btn-light login-btn" id="githubSignIn">Continue with GitHub</button>
       <button type="button" class="link-btn" id="forgotPw">Forgot password?</button>
       <button type="button" class="link-btn hidden" id="showSignup">New parent? Create your account</button>
       <button type="button" class="link-btn hidden" id="showTeacherSignup">New class teacher? Activate your account</button>
@@ -125,6 +126,8 @@
           <div class="heading-actions"><button class="back-dash hidden" id="backDash" type="button"><span class="back-arrow">‹</span> Back to Dashboard</button><button class="btn btn-light" onclick="exportPage()">⇩ Export Report</button></div>
         </div>
 
+        <div id="schoolDashboardInfo" class="school-dashboard-info hidden" aria-label="School details"></div>
+
         <div id="dashboardPage" class="page-panel">
           <div class="stats-grid">
             <article class="stat-card tone-blue" data-stat="students" role="button" tabindex="0" aria-label="Total Students details"><div class="stat-top"><span>Total Students</span><span class="stat-icon blue">♙</span></div><div class="stat-number">0</div><div class="stat-foot"><span>No students yet</span></div><div class="sparkline blue-line">▁▂▃▂▄▅▆▇</div></article>
@@ -135,36 +138,37 @@
 
           <div id="adminFeeStructure"></div>
 
-          <div class="dashboard-grid">
-            <article class="panel attendance-panel">
-              <div class="panel-heading"><div><h3>Attendance Overview</h3><p>Student attendance statistics</p></div><select><option>This Week</option><option>This Month</option><option>This Term</option></select></div>
-              <div class="chart-legend"><span><i class="dot present"></i>Present</span><span><i class="dot absent"></i>Absent</span><span><i class="dot late"></i>Late</span></div>
-              <div class="bar-chart">
-                <div class="y-labels"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
-                <div class="chart-area"><div class="grid-lines"><i></i><i></i><i></i><i></i><i></i></div>
-                  <div class="bar-group"><div class="bars"><b style="height:0%"></b><b class="abs" style="height:0%"></b><b class="late" style="height:0%"></b></div><small>Mon</small></div>
-                  <div class="bar-group"><div class="bars"><b style="height:0%"></b><b class="abs" style="height:0%"></b><b class="late" style="height:0%"></b></div><small>Tue</small></div>
-                  <div class="bar-group"><div class="bars"><b style="height:0%"></b><b class="abs" style="height:0%"></b><b class="late" style="height:0%"></b></div><small>Wed</small></div>
-                  <div class="bar-group"><div class="bars"><b style="height:0%"></b><b class="abs" style="height:0%"></b><b class="late" style="height:0%"></b></div><small>Thu</small></div>
-                  <div class="bar-group"><div class="bars"><b style="height:0%"></b><b class="abs" style="height:0%"></b><b class="late" style="height:0%"></b></div><small>Fri</small></div>
-                </div>
+          <div class="kpi-launch-layout">
+            <article class="panel launchpad-panel">
+              <div class="panel-heading">
+                <div><h3>Quick Launch</h3><p>Jump to core school operations</p></div>
+                <button class="text-link" data-go="settings">Manage school →</button>
+              </div>
+              <div class="launchpad-grid">
+                <button class="launch-tile" type="button" data-go="students"><span class="launch-icon tile-blue">♙</span><span><strong>Students</strong><small>Enrolments & records</small></span><b>›</b></button>
+                <button class="launch-tile" type="button" data-go="attendance"><span class="launch-icon tile-green">✓</span><span><strong>Attendance</strong><small>Daily registers</small></span><b>›</b></button>
+                <button class="launch-tile" type="button" data-go="fees"><span class="launch-icon tile-orange">KSh</span><span><strong>Fees</strong><small>Payments & balances</small></span><b>›</b></button>
+                <button class="launch-tile" type="button" data-go="exams"><span class="launch-icon tile-purple">▣</span><span><strong>Examinations</strong><small>Results & assessments</small></span><b>›</b></button>
+                <button class="launch-tile" type="button" data-go="teachers"><span class="launch-icon tile-navy">♧</span><span><strong>Staff</strong><small>Teachers & support</small></span><b>›</b></button>
+                <button class="launch-tile" type="button" data-go="library"><span class="launch-icon tile-cyan">▥</span><span><strong>Library</strong><small>Books & borrowing</small></span><b>›</b></button>
+                <button class="launch-tile" type="button" data-go="reports"><span class="launch-icon tile-red">▤</span><span><strong>Reports</strong><small>School analytics</small></span><b>›</b></button>
+                <button class="launch-tile" type="button" data-go="communication"><span class="launch-icon tile-yellow">✉</span><span><strong>Messages</strong><small>School communication</small></span><b>›</b></button>
               </div>
             </article>
-            <article class="panel distribution-panel">
-              <div class="panel-heading"><div><h3>Student Distribution</h3><p>Students by class level</p></div><button class="more-btn">•••</button></div>
-              <div class="donut-wrap"><div class="donut"><div><strong>0</strong><small>Students</small></div></div></div>
-              <div class="distribution-list"><div><i class="dot d1"></i><span>Lower Primary</span><strong>0</strong></div><div><i class="dot d2"></i><span>Upper Primary</span><strong>0</strong></div><div><i class="dot d3"></i><span>Junior School</span><strong>0</strong></div></div>
-            </article>
-          </div>
 
-          <div class="dashboard-grid lower-grid">
-            <article class="panel">
-              <div class="panel-heading"><div><h3>Recent Admissions</h3><p>Latest students enrolled</p></div><button class="text-link" data-go="students">View all →</button></div>
-              <div class="table-wrap"><table><thead><tr><th>STUDENT</th><th>ADMISSION NO.</th><th>CLASS</th><th>STATUS</th></tr></thead><tbody><tr><td colspan="4" style="text-align:center;color:#8a94a6;padding:18px">No students admitted yet</td></tr></tbody></table></div>
-            </article>
-            <article class="panel events-panel">
-              <div class="panel-heading"><div><h3>Upcoming Events</h3><p>School calendar</p></div><button class="text-link" data-go="communication">View calendar →</button></div>
-              <p style="color:#8a94a6;padding:10px 4px">No upcoming events yet.</p>
+            <article class="panel dashboard-summary-panel">
+              <div class="panel-heading"><div><h3>School Summary</h3><p>Today’s operational snapshot</p></div><button class="text-link" data-go="reports">Full report →</button></div>
+              <div class="table-wrap">
+                <table class="dashboard-summary-table">
+                  <thead><tr><th>AREA</th><th>TOTAL</th><th>STATUS</th><th>ACTION</th></tr></thead>
+                  <tbody id="dashboardSummaryBody">
+                    <tr><td>Students</td><td><strong>0</strong></td><td><span class="pill n">Loading</span></td><td><button class="table-action" data-go="students">View</button></td></tr>
+                    <tr><td>Teaching staff</td><td><strong>0</strong></td><td><span class="pill n">Loading</span></td><td><button class="table-action" data-go="teachers">View</button></td></tr>
+                    <tr><td>Attendance</td><td><strong>—</strong></td><td><span class="pill n">Loading</span></td><td><button class="table-action" data-go="attendance">View</button></td></tr>
+                    <tr><td>Fee collection</td><td><strong>0</strong></td><td><span class="pill n">Loading</span></td><td><button class="table-action" data-go="fees">View</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
             </article>
           </div>
         </div>
@@ -189,13 +193,18 @@
 
         <div id="settingsPage" class="page-panel hidden">
           <div class="panel settings-panel" id="schoolPanel">
-            <div class="panel-heading"><div><h3>School Profile</h3><p>The name and logo appear in the sidebar for every user and on the sign-in screen.</p></div></div>
+            <div class="panel-heading"><div><h3>School Profile</h3><p>School details appear on the dashboard and school identity appears in the sidebar and sign-in screen.</p></div></div>
             <div class="logo-row"><div class="school-logo big" id="settingsLogo">GA</div>
               <div class="logo-actions"><label class="btn btn-primary" for="logoFile">Upload Logo</label><input type="file" id="logoFile" accept="image/*" class="hidden-file"><button type="button" class="btn btn-light" id="logoRemove">Remove</button><small>PNG or JPG. It is resized automatically.</small></div></div>
             <div class="form-fields">
               <div class="field"><label>School Name</label><input id="schoolName" maxlength="60" placeholder="e.g. Your school name"></div>
               <div class="field"><label>School Type</label><input id="schoolType" maxlength="40" placeholder="e.g. Primary School"></div>
               <div class="field"><label>Motto (optional)</label><input id="schoolMotto" maxlength="80" placeholder="e.g. Learning for life"></div>
+              <div class="field"><label>Address</label><input id="schoolAddress" maxlength="160" placeholder="Street, building or postal address"></div>
+              <div class="field"><label>Location</label><input id="schoolLocation" maxlength="80" placeholder="Town or neighbourhood"></div>
+              <div class="field"><label>County</label><input id="schoolCounty" maxlength="80" placeholder="County"></div>
+              <div class="field"><label>Telephone</label><input id="schoolTelephone" type="tel" maxlength="20" placeholder="e.g. 0712 345 678"></div>
+              <div class="field"><label>School Website</label><input id="schoolWebsite" type="url" maxlength="120" placeholder="https://example.com"></div>
             </div>
             <div class="streams-box"><h4>School phone numbers</h4>
               <p class="su-hint">Parents see these numbers when they tap Get Support, so they can call or message the school. Add the office, headteacher or accounts numbers.</p>
@@ -262,13 +271,14 @@
   <div class="modal-backdrop hidden" id="profileBackdrop"><div class="modal profile-modal"><div class="modal-head"><div><h3>My Profile</h3><p>Update your details and photo.</p></div><button class="modal-close" id="profileClose">×</button></div>
     <div class="logo-row"><div class="user-avatar big-avatar" id="profileAvatar">JM</div><div class="logo-actions"><label class="btn btn-primary" for="photoFile">Upload Photo</label><input type="file" id="photoFile" accept="image/*" class="hidden-file"><button type="button" class="btn btn-light" id="photoRemove">Remove</button><small id="profileRole"></small></div></div>
     <div class="form-fields"><div class="field"><label>Full Name</label><input id="pfName" maxlength="50"></div><div class="field"><label>Job Title</label><input id="pfTitle" maxlength="50" placeholder="e.g. School Administrator"></div><div class="field"><label>Phone</label><input id="pfPhone" type="tel" maxlength="20" placeholder="e.g. 0712 345 678"></div><div class="field"><label>Email</label><input id="pfEmail" type="email" maxlength="80" placeholder="e.g. name@school.ac.ke"></div></div>
+    <div id="pfGithubRow" style="margin:6px 0 12px"><button type="button" class="btn btn-light" id="linkGithub">Link GitHub account</button><small id="pfGithubStatus" style="margin-left:8px;color:#8290a4"></small></div>
     <div id="pfPwRow" class="hidden" style="margin:6px 0 4px"><button type="button" class="btn btn-light" id="pfChangePw">Change password</button></div>
     <div class="modal-actions"><button type="button" class="btn btn-light" id="profileCancel">Cancel</button><button type="button" class="btn btn-primary" id="profileSave">Save Profile</button></div></div></div>
 
   <div class="modal-backdrop hidden" id="detailBackdrop"><div class="modal detail-modal"><div class="modal-head"><div><h3 id="detailTitle">Details</h3><p id="detailSub"></p></div><button class="modal-close" id="detailClose">×</button></div><div id="detailBody"></div><div class="modal-actions"><button type="button" class="btn btn-light" id="detailDone">Close</button><button type="button" class="btn btn-primary" id="detailGo">Open</button></div></div></div>
   <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal"><div class="modal-head"><div><h3 id="modalTitle">Add Record</h3><p>Enter the details below.</p></div><button class="modal-close" id="modalClose">×</button></div><form id="quickForm"><div id="formFields" class="form-fields"></div><div class="modal-actions"><button type="button" class="btn btn-light" id="cancelModal">Cancel</button><button type="submit" class="btn btn-primary">Save Record</button></div></form></div></div>
   <div class="toast" id="toast"></div>
-  <script type="module" src="firebase-auth.js?v=4"></script>
-  <script src="app.js?v=fb13"></script>
+  <script type="module" src="firebase-auth.js?v=5"></script>
+  <script src="app.js?v=fb17"></script>
 </body>
 </html>
