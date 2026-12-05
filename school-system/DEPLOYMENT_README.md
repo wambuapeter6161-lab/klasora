@@ -6,6 +6,8 @@ The repository-root `.github/workflows/pages-school.yml` workflow builds the Sch
 
 After the workflow succeeds, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select `gh-pages` and `/ (root)`, then Save. Open the Pages URL GitHub provides. The school app is at that URL; Super Admin is at `/superadmin/`.
 
+The Windows desktop launcher loads the school app from this repository's Pages URL. Publish the Pages site first, then rebuild and reinstall the Windows app to pick up interface changes.
+
 ## Firestore rules
 
 `firestore.rules` is the exact rules text supplied with this project. Publish it in Firebase Console → Firestore Database → Rules, or deploy it with the Firebase CLI after linking the correct Firebase project.
