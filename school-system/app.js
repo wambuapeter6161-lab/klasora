@@ -157,6 +157,16 @@ function getModule(page){
 
 /* ---------- Login screen ---------- */
 function showLoginMsg(text,type){const el=$('loginMsg');if(!text){el.classList.add('hidden');return}el.textContent=text;el.className='login-msg'+(type==='info'?' info':'');}
+function githubErrorMessage(err,linking){
+ if(err.code==='auth/operation-not-allowed')return 'GitHub sign-in is not enabled. Contact Klasora support.';
+ if(err.code==='auth/popup-blocked')return 'The GitHub sign-in window was blocked. Allow pop-ups and try again.';
+ if(err.code==='auth/popup-closed-by-user')return 'GitHub sign-in was cancelled.';
+ if(err.code==='auth/account-exists-with-different-credential')return 'This email uses another sign-in method. Sign in with your email and password, then link GitHub from My Profile.';
+ if(err.code==='auth/credential-already-in-use')return 'This GitHub account is linked to a different Klasora login.';
+ if(err.code==='auth/provider-already-linked')return 'A GitHub account is already linked.';
+ if(!linking&&err.message==='This account is not linked to a school. Contact your school administrator.')return 'This GitHub account is not linked to an existing school account. Sign in with your email and password, then link GitHub from My Profile.';
+ return err.message||'GitHub sign-in failed.';
+}
 function getLock(){try{return JSON.parse(store.get(LOCK_KEY))||{fails:0,until:0}}catch(e){return{fails:0,until:0}}}
 $('forgotPw').onclick=async()=>{
  const email=$('loginEmail').value.trim().toLowerCase();
@@ -319,6 +329,18 @@ $('loginForm').addEventListener('submit',async e=>{
   $('loginPass').value='';
  }finally{if(btn)btn.disabled=false}
 });
+$('githubSignIn').addEventListener('click',async e=>{
+ const code=($('loginSchoolCode').value||'').trim().toUpperCase();
+ if(!code){showLoginMsg('Enter your school code before signing in with GitHub.');$('loginSchoolCode').focus();return}
+ if(!window.KlasoraFirebase){showLoginMsg('Still connecting. Check your internet and try again.');return}
+ const btn=e.currentTarget;btn.disabled=true;showLoginMsg('');
+ try{
+  const r=await KlasoraFirebase.signInWithGithub(code);
+  if(r.profile.role!==loginRole){const an=LOGIN_ROLES[r.profile.role]?LOGIN_ROLES[r.profile.role].label:'different';await KlasoraFirebase.signOut();showLoginMsg(`This sign-in belongs to a ${an} account. Select “${an}” above and try again.`);return}
+  store.del(LOCK_KEY);await beginFirebaseSession(r,true);
+ }catch(err){showLoginMsg(githubErrorMessage(err,false));}
+ finally{btn.disabled=false}
+});
 
 /* ---------- Session ---------- */
 function startSession(u,fresh){
@@ -377,9 +399,9 @@ function renderRoleDashboard(){
  const addList=r.add.length?r.add.map(p=>PAGE_NAMES[p]).join(', '):'None (view only)';
  const viewList=r.pages.filter(p=>p!=='dashboard').map(p=>PAGE_NAMES[p]).join(', ');
  $('roleDashboardPage').innerHTML=`${promoBannerHtml(u)}<div class="stats-grid">${cards}</div>${u.role==='parent'?childCardsHtml(u)+parentFeeCardsHtml(u):''}${u.role==='accountant'?feeStructureHtml({edit:true}):''}
- <div class="dashboard-grid lower-grid">
-  <article class="panel"><div class="panel-heading"><div><h3>Quick Access</h3><p>Sections available to you</p></div></div><div class="quick-grid">${links}</div></article>
-  <article class="panel"><div class="panel-heading"><div><h3>Your Access</h3><p>What this role can do</p></div><span class="role-pill">${r.label}</span></div>
+ <div class="kpi-launch-layout">
+  <article class="panel launchpad-panel"><div class="panel-heading"><div><h3>Quick Access</h3><p>Sections available to you</p></div></div><div class="quick-grid">${links}</div></article>
+  <article class="panel dashboard-summary-panel"><div class="panel-heading"><div><h3>Your Access</h3><p>What this role can do</p></div><span class="role-pill">${r.label}</span></div>
    <div class="access-row"><span>Signed in as</span><span>${escH(u.name)}</span></div>
    <div class="access-row"><span>Can view</span><span>${viewList}</span></div>
    <div class="access-row"><span>Can add / edit</span><span>${addList}</span></div>
@@ -412,9 +434,13 @@ function showPage(page){
  navItems.forEach(n=>n.classList.toggle('active',n.dataset.page===page));
  if(isDash&&!isAdmin)renderRoleDashboard();
  const m=isDash?null:getModule(page);
- const title=isDash?r.dash.title:m.title;
+ const school=getSchool();
+ const title=isDash?(school.name||'School')+' Dashboard':m.title;
  $('pageTitle').textContent=title;$('crumb').textContent=isDash?'Dashboard':m.title;
  $('pageSubtitle').textContent=isDash?r.dash.sub:m.subtitle;
+ $('appShell').classList.toggle('dashboard-active',isDash);
+ $('schoolDashboardInfo').classList.toggle('hidden',!isDash);
+ if(isDash)renderDashboardSchoolInfo();
  if(!isDash){
   $('moduleTitle').textContent=m.title+' Records';$('moduleDescription').textContent=m.subtitle;
   renderModuleStats(page,m);
@@ -438,7 +464,7 @@ function showPage(page){
  $('payHistBtn').classList.toggle('hidden',page!=='fees');$('genericPage').classList.toggle('fees-wide',page==='fees');
  document.querySelectorAll('.heading-actions .btn-light,.module-panel .panel-heading .btn-light').forEach(b=>b.classList.toggle('hidden',!r.export));
  $('backDash').classList.toggle('hidden',isDash);
- if(isDash&&isAdmin){const el=document.querySelector('[data-stat="students"] .stat-number');if(el)el.textContent=String(stuNums().total);refreshDashLive();$('adminFeeStructure').innerHTML=feeStructureHtml({});}
+ if(isDash&&isAdmin){const el=document.querySelector('[data-stat="students"] .stat-number');if(el)el.textContent=String(stuNums().total);refreshDashLive();$('adminFeeStructure').innerHTML='';}
  closeSidebar();window.scrollTo(0,0);
 }
 let tableRows=[],tablePage=1,tableHeads=[];const pgSize=()=>activePage()==='fees'?10:5;
@@ -499,10 +525,26 @@ $('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'&&currentUser
 $('todayLabel').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).toUpperCase();
 
 /* ================= v1.3: School profile (name + logo) ================= */
-const SCHOOL_KEY='edutrack_school',DEFAULT_SCHOOL={name:'Klasora School System',type:'School',motto:'',logo:'',phones:[]};
+const SCHOOL_KEY='edutrack_school',DEFAULT_SCHOOL={name:'Klasora School System',type:'School',motto:'',logo:'',address:'',location:'',county:'',telephone:'',website:'',phones:[]};
 function getSchool(){try{return{...DEFAULT_SCHOOL,...(JSON.parse(store.get(SCHOOL_KEY))||{})}}catch(e){return{...DEFAULT_SCHOOL}}}
 function schoolInitials(n){const w=n.trim().split(/\s+/).filter(Boolean);return((w[0]||'S')[0]+(w[1]?w[1][0]:(w[0]||'S')[1]||'')).toUpperCase();}
 function paintLogo(el,s){el.textContent='';el.classList.toggle('has-img',!!s.logo);if(s.logo){const i=document.createElement('img');i.src=s.logo;i.alt='';el.appendChild(i);}else el.textContent=schoolInitials(s.name);}
+function renderDashboardSchoolInfo(){
+ const box=$('schoolDashboardInfo'),s=getSchool();
+ if(!box)return;
+ const fields=[['Address',s.address],['Location',s.location],['County',s.county],['Telephone',s.telephone],['Website',s.website],['Motto',s.motto]].filter(x=>String(x[1]||'').trim());
+ box.textContent='';
+ fields.forEach(([label,value])=>{
+  const text=String(value).trim();
+  const item=document.createElement('div'),caption=document.createElement('small');
+  item.className='school-detail';caption.textContent=label;item.appendChild(caption);
+  if(label==='Website'){
+   try{const u=new URL(text);if(u.protocol==='https:'||u.protocol==='http:'){const link=document.createElement('a');link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=text.replace(/^https?:\/\//i,'');item.appendChild(link);box.appendChild(item);return;}}catch(e){}
+  }
+  const content=document.createElement('strong');content.textContent=text;item.appendChild(content);box.appendChild(item);
+ });
+ box.classList.toggle('hidden',!fields.length||activePage()!=='dashboard');
+}
 function applySchool(){
  const s=getSchool();
  ['sidebarLogo','loginLogo','topLogo'].forEach(id=>paintLogo($(id),s));
@@ -510,6 +552,9 @@ function applySchool(){
  $('sidebarSchoolName').textContent=s.name;$('sidebarSchoolType').textContent=s.type||'School';
  $('loginSchoolName').textContent=s.name;$('loginSub').textContent='Sign in to '+s.name;
  $('loginMotto').textContent=s.motto;$('loginMotto').classList.toggle('hidden',!s.motto);
+ if(activePage()==='dashboard')$('pageTitle').textContent=(s.name||'School')+' Dashboard';
+ $('appShell').classList.toggle('dashboard-active',activePage()==='dashboard');
+ renderDashboardSchoolInfo();
  document.title=s.name+' | Klasora';
 }
 let pendingLogo='';
@@ -553,6 +598,9 @@ function renderSettings(){
  const role=currentUser?currentUser.role:'admin';$('schoolPanel').classList.toggle('hidden',role!=='admin');$('feeSetupPanel').classList.toggle('hidden',role!=='accountant');$('accountantPanel').classList.toggle('hidden',role!=='admin');if(role==='accountant')renderFeeSetup();if(role==='admin')renderAccountantManager();
  const s=getSchool();pendingLogo=s.logo;
  $('schoolName').value=s.name;$('schoolType').value=s.type;$('schoolMotto').value=s.motto;
+ $('schoolAddress').value=s.address||'';$('schoolLocation').value=s.location||'';
+ $('schoolCounty').value=s.county||'';$('schoolTelephone').value=s.telephone||'';
+ $('schoolWebsite').value=s.website||'';
  paintLogo($('settingsLogo'),{...s,logo:pendingLogo});
  initStreamUI(s.streams||[]);
  initContactUI(s.phones||[]);
@@ -576,8 +624,15 @@ $('schoolSave').onclick=()=>{
  const name=$('schoolName').value.trim();if(!name){toast('Please enter the school name.');return}
  const sr=readStreams();if(sr.error){toast(sr.error);return}
  const cr=readContacts();if(cr.error){toast(cr.error);return}
- const ok=store.set(SCHOOL_KEY,JSON.stringify({name,type:$('schoolType').value.trim(),motto:$('schoolMotto').value.trim(),logo:pendingLogo,streams:sr.list,phones:cr.list}));
- saveMetaRemote('profile',{name,type:$('schoolType').value.trim(),motto:$('schoolMotto').value.trim(),logo:pendingLogo,phones:cr.list});
+ const telephone=$('schoolTelephone').value.trim();
+ if(telephone&&!phoneOk(telephone)){toast('Enter a valid school telephone number.');return}
+ let website=$('schoolWebsite').value.trim();
+ if(website&&!/^https?:\/\//i.test(website))website='https://'+website;
+ if(website){try{const u=new URL(website);if(!['http:','https:'].includes(u.protocol)||!u.hostname)throw new Error('invalid');website=u.href;}catch(e){toast('Enter a valid school website address.');return}}
+ const profile={name,type:$('schoolType').value.trim(),motto:$('schoolMotto').value.trim(),logo:pendingLogo,
+  address:$('schoolAddress').value.trim(),location:$('schoolLocation').value.trim(),county:$('schoolCounty').value.trim(),telephone,website,streams:sr.list,phones:cr.list};
+ const ok=store.set(SCHOOL_KEY,JSON.stringify(profile));
+ saveMetaRemote('profile',profile);
  applySchool();const warn=onStreamsChanged(sr.list);toast((ok?'School profile saved. ':'Saved for this session only. ')+warn);
 };
 $('schoolReset').onclick=()=>{store.del(SCHOOL_KEY);saveMetaRemote('profile',null);applySchool();onStreamsChanged([]);renderSettings();toast('School profile reset to default.');};
@@ -912,9 +967,16 @@ function openProfile(){
  if(!currentUser)return;const u=currentUser;pendingPhoto=u.photo||'';closeSidebar();
  $('pfName').value=u.name;$('pfTitle').value=u.title||'';$('pfPhone').value=u.phone||'';$('pfEmail').value=u.email||'';
  $('profileRole').textContent=ROLES[u.role].label+' · @'+u.username;
+ const githubLinked=KlasoraFirebase.hasGithubLinked();$('linkGithub').classList.toggle('hidden',githubLinked);$('pfGithubStatus').textContent=githubLinked?'GitHub account linked':'Link an existing school account for GitHub sign-in.';
  paintAvatar($('profileAvatar'),u,pendingPhoto);$('pfPwRow').classList.toggle('hidden',u.role!=='parent');$('profileBackdrop').classList.remove('hidden');
 }
 function closeProfile(){$('profileBackdrop').classList.add('hidden');}
+$('linkGithub').onclick=async e=>{
+ const btn=e.currentTarget;btn.disabled=true;
+ try{await KlasoraFirebase.linkGithub();btn.classList.add('hidden');$('pfGithubStatus').textContent='GitHub account linked';toast('GitHub account linked. You can now sign in with GitHub.');}
+ catch(err){toast(githubErrorMessage(err,true));}
+ finally{btn.disabled=false}
+};
 $('photoFile').addEventListener('change',e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  if(!f.type.startsWith('image/')){toast('Please choose an image file.');return}
@@ -1774,6 +1836,19 @@ function refreshDashLive(){
  if(isLive('teachers')||STAFF.length)set('staff',staffStats()[1][1],isLive('teachers')?'':'Your records');
  {const T=feeTotals(),n=document.querySelector('[data-stat="fees"] .stat-number'),t=document.querySelector('[data-stat="fees"] .trend');if(n)n.textContent=kshC(T.paid).replace('KSh ','');if(t)t.textContent=(T.fee?Math.round(T.paid/T.fee*100):0)+'%';const fs=document.querySelector('[data-stat="fees"] .stat-foot span:last-child');if(fs&&fs!==t)fs.textContent='of fees collected';}
  if(isLive('students')){const c=document.querySelector('[data-stat="students"] .trend');if(c)c.textContent='Imported data';}
+ const summary=$('dashboardSummaryBody');
+ if(summary){
+  const studentCount=typeof stuNums==='function'?stuNums().total:0;
+  const staffCount=typeof staffStats==='function'?Number(staffStats()[1][1]||0):0;
+  const ad=typeof attToday==='function'?attToday():{marked:false,rate:0};
+  const fees=typeof feeTotals==='function'?feeTotals():{paid:0,fee:0};
+  const feePercent=fees.fee?Math.round(fees.paid/fees.fee*100):0;
+  summary.innerHTML=
+   `<tr><td>Students</td><td><strong>${studentCount}</strong></td><td><span class="pill ${studentCount?'g':'n'}">${studentCount?'Registered':'No records'}</span></td><td><button class="table-action" data-go="students">View</button></td></tr>`+
+   `<tr><td>Teaching staff</td><td><strong>${staffCount}</strong></td><td><span class="pill ${staffCount?'g':'n'}">${staffCount?'Active':'No records'}</span></td><td><button class="table-action" data-go="teachers">View</button></td></tr>`+
+   `<tr><td>Attendance</td><td><strong>${ad.marked?ad.rate+'%':'—'}</strong></td><td><span class="pill ${ad.marked?'g':'n'}">${ad.marked?'Marked':'Not marked'}</span></td><td><button class="table-action" data-go="attendance">View</button></td></tr>`+
+   `<tr><td>Fee collection</td><td><strong>${typeof kshC==='function'?kshC(fees.paid).replace('KSh ',''):'0'}</strong></td><td><span class="pill ${feePercent>=80?'g':feePercent?'o':'n'}">${feePercent}% collected</span></td><td><button class="table-action" data-go="fees">View</button></td></tr>`;
+ }
 }
 
 /* ----- tiny zip + xlsx engine (works offline, no libraries) ----- */
