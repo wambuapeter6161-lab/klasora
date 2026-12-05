@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, sendPasswordResetEmail, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, updatePassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, linkWithPopup, GithubAuthProvider, createUserWithEmailAndPassword, deleteUser, updatePassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, doc, getDoc, setDoc, updateDoc, serverTimestamp, query, where, writeBatch, arrayUnion } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -67,6 +67,29 @@ async function signIn(email, password, schoolCode) {
     await signOut(auth);
     throw e;
   }
+}
+
+async function signInWithGithub(schoolCode) {
+  const cred = await signInWithPopup(auth, new GithubAuthProvider());
+  try {
+    const r = await loadProfile(cred.user);
+    if (schoolCode && norm(schoolCode) !== norm(r.schoolId)) throw new Error("The school code does not match this account.");
+    return r;
+  } catch (e) {
+    await signOut(auth);
+    throw e;
+  }
+}
+
+function hasGithubLinked() {
+  return !!auth.currentUser && auth.currentUser.providerData.some(provider => provider.providerId === "github.com");
+}
+
+async function linkGithub() {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Your session has expired. Sign in again.");
+  if (user.providerData.some(provider => provider.providerId === "github.com")) return;
+  await linkWithPopup(user, new GithubAuthProvider());
 }
 
 // Resolves to the signed-in session (or null) once Firebase has checked for a saved login.
@@ -408,7 +431,7 @@ async function resetPassword(email) {
   catch (e) { if (e.code === "auth/network-request-failed" || e.code === "auth/too-many-requests") throw e; }
 }
 
-const api = { resetPassword, signIn, restore, changePassword, loadPromotions, savePromotions, loadMessages, loadSentMessages, sendMessage, loadPayNotes, savePayNote, loadPayments, savePayment, reversePayment, loadResults, saveResults, loadMeta, saveMeta, loadAttendance, saveAttendance, createUserAccount, setUserDisabled, stillActive, linkChildren, listSchoolUsers, loadStudents, saveStudents, loadSchoolStudents, createSchoolStudent, signOut: () => signOut(auth) };
+const api = { resetPassword, signIn, signInWithGithub, hasGithubLinked, linkGithub, restore, changePassword, loadPromotions, savePromotions, loadMessages, loadSentMessages, sendMessage, loadPayNotes, savePayNote, loadPayments, savePayment, reversePayment, loadResults, saveResults, loadMeta, saveMeta, loadAttendance, saveAttendance, createUserAccount, setUserDisabled, stillActive, linkChildren, listSchoolUsers, loadStudents, saveStudents, loadSchoolStudents, createSchoolStudent, signOut: () => signOut(auth) };
 
 // Everything read from the database is cleaned of markup characters before any screen can use it,
 // so text typed by one user (a name, a message, a payment reference) can never run as code for another.
