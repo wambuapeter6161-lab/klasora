@@ -2,7 +2,7 @@
 
 ## Publish this repository with GitHub Pages
 
-The root-level `.github/workflows/pages-school.yml` workflow builds the School System from `klasora-main/school-system/` and publishes it to the `gh-pages` branch. Push to `main` or run the workflow manually from **Actions**.
+The repository-root `.github/workflows/pages-school.yml` workflow builds the School System and publishes it to the `gh-pages` branch. It supports the project files either directly in the repository root or inside a `klasora-main/` folder. Push to `main` or run the workflow manually from **Actions**.
 
 After the workflow succeeds, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select `gh-pages` and `/ (root)`, then Save. Open the Pages URL GitHub provides. The school app is at that URL; Super Admin is at `/superadmin/`.
 
