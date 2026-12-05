@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
     paths:
+      - 'school-system/**'
+      - 'superadmin.*'
+      - 'klasora-icon.svg'
+      - 'assets/**'
       - 'klasora-main/school-system/**'
       - 'klasora-main/superadmin.*'
       - 'klasora-main/klasora-icon.svg'
@@ -26,16 +30,24 @@ jobs:
       - name: Build site (School System + Super Admin)
         run: |
           mkdir -p _site/superadmin
-          cp -r klasora-main/school-system/. _site/
+          if [ -d school-system ]; then
+            SOURCE=.
+          elif [ -d klasora-main/school-system ]; then
+            SOURCE=klasora-main
+          else
+            echo "Could not find school-system/ in the repository root or klasora-main/."
+            exit 1
+          fi
+          cp -r "$SOURCE/school-system/." _site/
           B=${GITHUB_SHA::7}
           sed -i "s/__BUILD__/$B/g" _site/app.js
           echo "{\"v\":\"$B\"}" > _site/version.json
           rm -rf _site/school-desktop
-          cp klasora-main/superadmin.js klasora-main/superadmin.css klasora-main/klasora-icon.svg _site/superadmin/
-          cp klasora-main/superadmin.html _site/superadmin/index.html
+          cp "$SOURCE/superadmin.js" "$SOURCE/superadmin.css" "$SOURCE/klasora-icon.svg" _site/superadmin/
+          cp "$SOURCE/superadmin.html" _site/superadmin/index.html
           sed -i "s/__BUILD__/$B/g" _site/superadmin/superadmin.js
           echo "{\"v\":\"$B\"}" > _site/superadmin/version.json
-          if [ -d klasora-main/assets ]; then cp -r klasora-main/assets _site/superadmin/assets; fi
+          if [ -d "$SOURCE/assets" ]; then cp -r "$SOURCE/assets" _site/superadmin/assets; fi
       - name: Publish to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:
