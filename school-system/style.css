@@ -848,3 +848,24 @@ body.classic-ui .cd-actions .cd-btn{min-height:32px!important}
 body.classic-ui #classicDash h2{margin:10px 0 6px;font-weight:600}
 body.classic-ui .cd-search{font-weight:400}
 body.classic-ui .cd-search input{padding:6px}
+
+/* Exact Sage Grey palette from the reference screenshots (staff roles only) */
+body.classic-ui{--sg-panel:#CED4CE;--sg-card:#D3D8D3;--sg-btn:#D8DCD8;--sg-line:#A6ACA6;--sg-input:#D9E3D9;--sg-light:#E3E6E3;--sg-text:#2F3B4C;--sg-maroon:#9B2F33;--sg-head:#3F5A82;--sg-edge:#E9EDF1;background:var(--sg-edge)!important}
+body.classic-ui .main,body.classic-ui .footer{background:var(--sg-edge)!important}
+body.classic-ui .page-content{background:var(--sg-panel)!important;border:1px solid var(--sg-line);margin:12px 14px;padding:16px 20px;color:var(--sg-text)}
+body.classic-ui :is(.page-content,.modal) :is(button,label.btn):not(.modal-close,.name-link,.cd-menu button){background:var(--sg-btn)!important;color:var(--sg-text)!important;border:2px solid var(--sg-line)!important;box-shadow:none!important;border-radius:0!important;font-weight:600!important;letter-spacing:.3px}
+body.classic-ui :is(.page-content,.modal) button:not(.modal-close,.name-link) *{color:var(--sg-text)!important}
+body.classic-ui :is(.page-content,.modal) :is(button,label.btn):not(.modal-close,.name-link,.cd-menu button):hover{background:var(--sg-light)!important}
+body.classic-ui .page-content :is(.stat-card,.mini-stat,.panel,.reg-banner,.ex-banner,.promo-banner,.bk-card,.sc-card,.st-card,.child-card,.as-class,.as-head,.ct-form,.ct-row),body.classic-ui .cd-kpis strong,body.classic-ui .cd-scroll{background:var(--sg-card)!important;border:2px solid var(--sg-line)!important;box-shadow:none!important;border-radius:0!important}
+body.classic-ui .cd-kpis strong,body.classic-ui .page-content :is(.stat-number,.mini-stat strong),body.classic-ui .cd-head h1,body.classic-ui .page-content .reg-banner :is(.reg-month,.reg-year){color:var(--sg-maroon)!important}
+body.classic-ui :is(#classicDash h2,.page-content .panel h3,.page-content .as-head h3,.section-title){color:var(--sg-head)!important}
+body.classic-ui .cd-kpis label,body.classic-ui .page-content :is(label,small,p,span,td):not(.pill):not(.stat-number){color:var(--sg-text)}
+body.classic-ui :is(.page-content,.modal) th{background:var(--sg-panel)!important;color:var(--sg-head)!important;border:1px solid var(--sg-line)!important}
+body.classic-ui :is(.page-content,.modal) td:not(.rc){background:var(--sg-card)!important;color:var(--sg-text)!important}
+body.classic-ui :is(.page-content,.modal) :is(input,select,textarea){background:var(--sg-input)!important;border:1px solid var(--sg-line)!important;color:var(--sg-text)!important;border-radius:0!important}
+body.classic-ui .modal,body.classic-ui .modal-head,body.classic-ui .cd-menu{background:var(--sg-panel)!important;border:1px solid var(--sg-line)}
+body.classic-ui .modal-head,body.classic-ui .modal-head :is(h3,p,small){color:var(--sg-text)!important}
+body.classic-ui .cd-menu button{color:var(--sg-text)!important}body.classic-ui .cd-menu button:hover{background:var(--sg-light)!important}
+body.classic-ui #classicTop{border-bottom:1px solid var(--sg-line)}
+body.classic-ui .cd-actions{border-color:var(--sg-line)}
+body.classic-ui .cd-search button[type=reset]{background:var(--sg-light)!important}
