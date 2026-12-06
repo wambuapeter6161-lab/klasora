@@ -807,3 +807,30 @@ html .login-card .role-tab{flex:1 1 76px;border:1px solid #9aa3af;border-radius:
 html .login-card .role-tab:is(.active,[aria-selected="true"]){background:#1d355e;color:#fff}
 html .login-card .login-btn[type="submit"]{background:#8c1d2c;color:#fff;border:0;border-radius:0;font-size:15px;font-weight:700;text-transform:uppercase;box-shadow:none}
 html .login-card .link-btn{color:#123f8c;font-size:13px}
+
+/* No gradients, bulges or bright banners for any staff role (parents are unchanged) */
+body.classic-ui :is(.page-content,.modal) *,body.classic-ui :is(.page-content,.modal) *::before,body.classic-ui :is(.page-content,.modal) *::after{box-shadow:none!important;text-shadow:none!important}
+body.classic-ui :is(.page-content,.modal) :is(div,article,section,button,th,span,label){border-radius:0!important}
+body.classic-ui :is(.reg-banner,.bk-card,.stat-card,.child-card,.mini-stat)::before{display:none!important}
+body.classic-ui :is(.reg-banner,.ex-banner,.promo-banner,.bk-card,.sc-card,.st-card,.child-card,.as-class,.as-head,.ct-form,.ct-row){background:#f6f7f8!important;color:#14233d!important;border:1px solid #bcc2ca!important;transform:none!important}
+body.classic-ui :is(.reg-banner,.promo-banner,.bk-card,.sc-card,.st-card,.child-card,.as-head,.ct-form,.ct-row) *:not(.pill){color:#14233d!important}
+body.classic-ui .page-content .reg-banner :is(.reg-month,.reg-year){color:#8c1d2c!important}
+body.classic-ui .page-content :is(.rh,.rcorner,.cbc-table th,th){background:#e4e7eb!important;color:#14233d!important}
+body.classic-ui .page-content .rh.today{background:#cfdcf0!important}
+body.classic-ui :is(.page-content,.modal) :is(.ct-av,.ex-num,.pd-temp,.nt-new,.sj-chip.on,.pm-opt.on,.det-btn,.stat-icon,.launch-icon,.as-count,.mini-stat){background:#e4e7eb!important;color:#14233d!important}
+
+/* Desktop block style taken from the reference photo (staff roles only) */
+body.classic-ui{--k-face:#f0f0f0;--k-line:#b4b4b4;--k-maroon:#8b2328;--k-navy:#1f3f73;--k-text:#1c1c1c;background:var(--k-face)}
+body.classic-ui .main,body.classic-ui .page-content,body.classic-ui .footer,body.classic-ui .modal,body.classic-ui .cd-menu{background:var(--k-face)!important;font-family:'Segoe UI',Arial,sans-serif}
+body.classic-ui :is(.page-content,.modal) :is(button,label.btn,input,select,textarea,h1,h2,h3,th,td){font-family:'Segoe UI',Arial,sans-serif!important}
+body.classic-ui :is(.page-content,.modal) :is(button,label.btn):not(.modal-close,.name-link,.cd-menu button){background:var(--k-face)!important;color:var(--k-text)!important;border:2px groove #e4e4e4!important;border-radius:2px!important;min-height:40px;text-transform:uppercase;text-align:center;justify-content:center}
+body.classic-ui :is(.page-content,.modal) :is(button,label.btn):not(.modal-close,.name-link,.cd-menu button):hover{background:#e5f1fb!important}
+body.classic-ui .page-content :is(.stat-card,.mini-stat,.panel,.reg-banner,.ex-banner,.promo-banner,.bk-card,.sc-card,.st-card,.child-card,.as-class,.as-head,.ct-form,.ct-row),body.classic-ui .cd-kpis strong,body.classic-ui .cd-scroll{background:var(--k-face)!important;border:2px groove #e4e4e4!important;border-radius:2px!important}
+body.classic-ui .cd-kpis strong,body.classic-ui .page-content :is(.stat-number,.mini-stat strong){color:var(--k-maroon)!important;font-family:Arial,sans-serif!important;font-weight:700;text-align:center}
+body.classic-ui .cd-head h1,body.classic-ui .page-content .reg-banner :is(.reg-month,.reg-year){color:var(--k-maroon)!important;font-family:Arial,sans-serif!important}
+body.classic-ui :is(#classicDash h2,.page-content .panel h3,.page-content .as-head h3,.section-title){color:var(--k-navy)!important;text-transform:uppercase}
+body.classic-ui :is(.page-content,.modal) th{background:var(--k-face)!important;color:var(--k-navy)!important;border:1px solid var(--k-line)!important;text-align:center;font-weight:700}
+body.classic-ui :is(.page-content,.modal) td:not(.rc){background:#fff;color:var(--k-text);text-align:center}
+body.classic-ui :is(.page-content,.modal) :is(input,select,textarea){background:#fff;border:1px solid var(--k-line)!important;border-radius:0!important}
+body.classic-ui .cd-actions .cd-btn{min-height:44px}
+body.classic-ui .page-content .pill{background:transparent!important;color:var(--k-text)!important;border:0;text-transform:uppercase}
