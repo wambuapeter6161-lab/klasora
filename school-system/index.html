@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="klasora-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <title>Klasora | School Management</title>
-  <link rel="stylesheet" href="style.css?v=26" />
+  <link rel="stylesheet" href="style.css?v=27" />
   <script>if(/Electron/i.test(navigator.userAgent))document.documentElement.classList.add('klasora-win');</script>
 </head>
 <body>
@@ -36,7 +36,6 @@
         <div class="field"><label for="loginPass">Password</label><div class="pw-wrap"><input id="loginPass" type="password" placeholder="Enter your password" /><button type="button" class="pw-toggle" id="pwToggle">Show</button></div></div>
         <button type="submit" class="btn btn-primary login-btn">Sign In</button>
       </form>
-      <button type="button" class="btn btn-light login-btn" id="githubSignIn">Continue with GitHub</button>
       <button type="button" class="link-btn" id="forgotPw">Forgot password?</button>
       <button type="button" class="link-btn hidden" id="showSignup">New parent? Create your account</button>
       <button type="button" class="link-btn hidden" id="showTeacherSignup">New class teacher? Activate your account</button>
@@ -271,7 +270,7 @@
   <div class="modal-backdrop hidden" id="profileBackdrop"><div class="modal profile-modal"><div class="modal-head"><div><h3>My Profile</h3><p>Update your details and photo.</p></div><button class="modal-close" id="profileClose">×</button></div>
     <div class="logo-row"><div class="user-avatar big-avatar" id="profileAvatar">JM</div><div class="logo-actions"><label class="btn btn-primary" for="photoFile">Upload Photo</label><input type="file" id="photoFile" accept="image/*" class="hidden-file"><button type="button" class="btn btn-light" id="photoRemove">Remove</button><small id="profileRole"></small></div></div>
     <div class="form-fields"><div class="field"><label>Full Name</label><input id="pfName" maxlength="50"></div><div class="field"><label>Job Title</label><input id="pfTitle" maxlength="50" placeholder="e.g. School Administrator"></div><div class="field"><label>Phone</label><input id="pfPhone" type="tel" maxlength="20" placeholder="e.g. 0712 345 678"></div><div class="field"><label>Email</label><input id="pfEmail" type="email" maxlength="80" placeholder="e.g. name@school.ac.ke"></div></div>
-    <div id="pfGithubRow" style="margin:6px 0 12px"><button type="button" class="btn btn-light" id="linkGithub">Link GitHub account</button><small id="pfGithubStatus" style="margin-left:8px;color:#8290a4"></small></div>
+    <div id="pfGithubRow" style="display:none"><button type="button" class="btn btn-light" id="linkGithub">Link GitHub account</button><small id="pfGithubStatus" style="margin-left:8px;color:#8290a4"></small></div>
     <div id="pfPwRow" class="hidden" style="margin:6px 0 4px"><button type="button" class="btn btn-light" id="pfChangePw">Change password</button></div>
     <div class="modal-actions"><button type="button" class="btn btn-light" id="profileCancel">Cancel</button><button type="button" class="btn btn-primary" id="profileSave">Save Profile</button></div></div></div>
 
@@ -279,6 +278,6 @@
   <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal"><div class="modal-head"><div><h3 id="modalTitle">Add Record</h3><p>Enter the details below.</p></div><button class="modal-close" id="modalClose">×</button></div><form id="quickForm"><div id="formFields" class="form-fields"></div><div class="modal-actions"><button type="button" class="btn btn-light" id="cancelModal">Cancel</button><button type="submit" class="btn btn-primary">Save Record</button></div></form></div></div>
   <div class="toast" id="toast"></div>
   <script type="module" src="firebase-auth.js?v=5"></script>
-  <script src="app.js?v=fb21"></script>
+  <script src="app.js?v=fb22"></script>
 </body>
 </html>

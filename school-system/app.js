@@ -329,7 +329,7 @@ $('loginForm').addEventListener('submit',async e=>{
   $('loginPass').value='';
  }finally{if(btn)btn.disabled=false}
 });
-$('githubSignIn').addEventListener('click',async e=>{
+$('githubSignIn')?.addEventListener('click',async e=>{
  const code=($('loginSchoolCode').value||'').trim().toUpperCase();
  if(!code){showLoginMsg('Enter your school code before signing in with GitHub.');$('loginSchoolCode').focus();return}
  if(!window.KlasoraFirebase){showLoginMsg('Still connecting. Check your internet and try again.');return}

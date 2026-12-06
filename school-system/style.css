@@ -793,3 +793,17 @@ body.classic-ui #schoolPanel>.form-fields{display:grid;grid-template-columns:rep
 body.classic-ui #schoolPanel .form-fields input{width:100%;font-size:14px;color:#14233d}
 @media(max-width:1000px){body.classic-ui #schoolPanel>.form-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){body.classic-ui #schoolPanel>.streams-box{grid-column:1/-1}body.classic-ui #schoolPanel>.form-fields{grid-template-columns:1fr}}
+
+/* Sign-in screen matching the dashboard */
+html .login-screen{background:#e4e7eb;align-items:center}
+html .login-screen .login-card{max-width:480px;border-radius:0;border:1px solid #9aa3af;border-top:6px solid #8c1d2c;box-shadow:none;background:#fff;color:#14233d;padding:26px 28px}
+html .login-card .login-brand{border-bottom:1px solid #ccd1d8;padding-bottom:14px}
+html .login-card h2{color:#8c1d2c;text-transform:uppercase;text-align:center}
+html .login-card :is(.login-sub,.login-foot,.login-motto){text-align:center;color:#46536a;font-size:12px}
+html .login-card .field label{font-size:13px;font-weight:700;color:#14233d}
+html .login-card .field input,html .login-card .field select{border-radius:0;border:1px solid #9aa3af;color:#14233d}
+html .login-card .role-tabs{display:flex;flex-wrap:wrap;gap:6px;background:none;padding:0}
+html .login-card .role-tab{flex:1 1 76px;border:1px solid #9aa3af;border-radius:0;background:#f6f7f8;color:#14233d;font-size:12px;font-weight:700;padding:9px 4px;box-shadow:none}
+html .login-card .role-tab:is(.active,[aria-selected="true"]){background:#1d355e;color:#fff}
+html .login-card .login-btn[type="submit"]{background:#8c1d2c;color:#fff;border:0;border-radius:0;font-size:15px;font-weight:700;text-transform:uppercase;box-shadow:none}
+html .login-card .link-btn{color:#123f8c;font-size:13px}
