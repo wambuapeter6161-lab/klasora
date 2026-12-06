@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="klasora-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <title>Klasora | School Management</title>
-  <link rel="stylesheet" href="style.css?v=32" />
+  <link rel="stylesheet" href="style.css?v=33" />
   <script>if(/Electron/i.test(navigator.userAgent))document.documentElement.classList.add('klasora-win');</script>
 </head>
 <body>
@@ -199,9 +199,11 @@
               <div class="field"><label>School Name</label><input id="schoolName" maxlength="60" placeholder="e.g. Your school name"></div>
               <div class="field"><label>School Type</label><input id="schoolType" maxlength="40" placeholder="e.g. Primary School"></div>
               <div class="field"><label>Motto (optional)</label><input id="schoolMotto" maxlength="80" placeholder="e.g. Learning for life"></div>
-              <div class="field"><label>Address</label><input id="schoolAddress" maxlength="160" placeholder="Street, building or postal address"></div>
+              <div class="field"><label>P.O. Box / Address</label><input id="schoolAddress" maxlength="160" placeholder="Street, building or postal address"></div>
               <div class="field"><label>Location</label><input id="schoolLocation" maxlength="80" placeholder="Town or neighbourhood"></div>
               <div class="field"><label>County</label><input id="schoolCounty" maxlength="80" placeholder="County"></div>
+              <div class="field"><label>Mobile</label><input id="schoolMobile" maxlength="60" placeholder="e.g. 0712 345 678"></div>
+              <div class="field"><label>Email</label><input id="schoolEmail" type="email" maxlength="80" placeholder="info@yourschool.com"></div>
               <div class="field"><label>Telephone</label><input id="schoolTelephone" type="tel" maxlength="20" placeholder="e.g. 0712 345 678"></div>
               <div class="field"><label>School Website</label><input id="schoolWebsite" type="url" maxlength="120" placeholder="https://example.com"></div>
             </div>
@@ -278,6 +280,6 @@
   <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal"><div class="modal-head"><div><h3 id="modalTitle">Add Record</h3><p>Enter the details below.</p></div><button class="modal-close" id="modalClose">×</button></div><form id="quickForm"><div id="formFields" class="form-fields"></div><div class="modal-actions"><button type="button" class="btn btn-light" id="cancelModal">Cancel</button><button type="submit" class="btn btn-primary">Save Record</button></div></form></div></div>
   <div class="toast" id="toast"></div>
   <script type="module" src="firebase-auth.js?v=5"></script>
-  <script src="app.js?v=fb23"></script>
+  <script src="app.js?v=fb24"></script>
 </body>
 </html>

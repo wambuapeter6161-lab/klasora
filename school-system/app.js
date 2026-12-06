@@ -465,7 +465,7 @@ function showPage(page){
  document.querySelectorAll('.heading-actions .btn-light,.module-panel .panel-heading .btn-light').forEach(b=>b.classList.toggle('hidden',!r.export));
  $('backDash').classList.toggle('hidden',isDash);
  if(isDash&&isAdmin){const el=document.querySelector('[data-stat="students"] .stat-number');if(el)el.textContent=String(stuNums().total);refreshDashLive();$('adminFeeStructure').innerHTML='';}
- classicDash(isDash&&isAdmin);classicTop(isAdmin,isDash);
+ classicDash(isDash&&isAdmin);classicTop(currentUser.role!=='parent',isDash);
  closeSidebar();window.scrollTo(0,0);
 }
 let tableRows=[],tablePage=1,tableHeads=[];const pgSize=()=>activePage()==='fees'?10:5;
@@ -526,7 +526,7 @@ $('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'&&currentUser
 $('todayLabel').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).toUpperCase();
 
 /* ================= v1.3: School profile (name + logo) ================= */
-const SCHOOL_KEY='edutrack_school',DEFAULT_SCHOOL={name:'Klasora School System',type:'School',motto:'',logo:'',address:'',location:'',county:'',telephone:'',website:'',phones:[]};
+const SCHOOL_KEY='edutrack_school',DEFAULT_SCHOOL={name:'Klasora School System',type:'School',motto:'',logo:'',address:'',location:'',county:'',telephone:'',mobile:'',email:'',website:'',phones:[]};
 function getSchool(){try{return{...DEFAULT_SCHOOL,...(JSON.parse(store.get(SCHOOL_KEY))||{})}}catch(e){return{...DEFAULT_SCHOOL}}}
 function schoolInitials(n){const w=n.trim().split(/\s+/).filter(Boolean);return((w[0]||'S')[0]+(w[1]?w[1][0]:(w[0]||'S')[1]||'')).toUpperCase();}
 function paintLogo(el,s){el.textContent='';el.classList.toggle('has-img',!!s.logo);if(s.logo){const i=document.createElement('img');i.src=s.logo;i.alt='';el.appendChild(i);}else el.textContent=schoolInitials(s.name);}
@@ -557,6 +557,7 @@ function applySchool(){
  $('appShell').classList.toggle('dashboard-active',activePage()==='dashboard');
  renderDashboardSchoolInfo();
  document.title=s.name+' | Klasora';
+ if(currentUser&&document.body.classList.contains('classic-ui'))classicTop(true,activePage()==='dashboard');
 }
 let pendingLogo='';
 const stuDocId=adm=>String(adm).trim().toUpperCase().replaceAll('/','_');
@@ -601,7 +602,7 @@ function renderSettings(){
  $('schoolName').value=s.name;$('schoolType').value=s.type;$('schoolMotto').value=s.motto;
  $('schoolAddress').value=s.address||'';$('schoolLocation').value=s.location||'';
  $('schoolCounty').value=s.county||'';$('schoolTelephone').value=s.telephone||'';
- $('schoolWebsite').value=s.website||'';
+ $('schoolWebsite').value=s.website||'';$('schoolMobile').value=s.mobile||'';$('schoolEmail').value=s.email||'';
  paintLogo($('settingsLogo'),{...s,logo:pendingLogo});
  initStreamUI(s.streams||[]);
  initContactUI(s.phones||[]);
@@ -627,11 +628,13 @@ $('schoolSave').onclick=()=>{
  const cr=readContacts();if(cr.error){toast(cr.error);return}
  const telephone=$('schoolTelephone').value.trim();
  if(telephone&&!phoneOk(telephone)){toast('Enter a valid school telephone number.');return}
+ const schoolEmail=$('schoolEmail').value.trim();
+ if(schoolEmail&&!/^\S+@\S+\.\S+$/.test(schoolEmail)){toast('Enter a valid school email address.');return}
  let website=$('schoolWebsite').value.trim();
  if(website&&!/^https?:\/\//i.test(website))website='https://'+website;
  if(website){try{const u=new URL(website);if(!['http:','https:'].includes(u.protocol)||!u.hostname)throw new Error('invalid');website=u.href;}catch(e){toast('Enter a valid school website address.');return}}
  const profile={name,type:$('schoolType').value.trim(),motto:$('schoolMotto').value.trim(),logo:pendingLogo,
-  address:$('schoolAddress').value.trim(),location:$('schoolLocation').value.trim(),county:$('schoolCounty').value.trim(),telephone,website,streams:sr.list,phones:cr.list};
+  address:$('schoolAddress').value.trim(),location:$('schoolLocation').value.trim(),county:$('schoolCounty').value.trim(),telephone,mobile:$('schoolMobile').value.trim(),email:schoolEmail,website,streams:sr.list,phones:cr.list};
  const ok=store.set(SCHOOL_KEY,JSON.stringify(profile));
  saveMetaRemote('profile',profile);
  applySchool();const warn=onStreamsChanged(sr.list);toast((ok?'School profile saved. ':'Saved for this session only. ')+warn);
@@ -3306,8 +3309,7 @@ function classicDash(on){
  const recent=list=>table(['STUDENT','ADM NO','CLASS','GENDER','STATUS','PARENT'],list.map(s=>[s.name,s.adm,s.cls,s.gender,s.status,s.gname]));
  const latest=()=>all.slice(-8).reverse();
  const logo=$('topLogo').innerHTML,title=$('topSchoolName').textContent;
- box.innerHTML=`<div class="cd-brand"><div class="cd-logo school-logo">${logo}</div><svg viewBox="0 0 320 120" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 112h300M95 112V55h130v57M85 55l75-40 75 40zM20 112V70h75M225 70h75v42M145 112V82h30v30M160 15V3h22v8h-22M35 80h15v14H35zM65 80h15v14H65zM240 80h15v14h-15zM270 80h15v14h-15zM108 66h18v16h-18zM194 66h18v16h-18z"/><circle cx="160" cy="43" r="8"/></svg><button type="button" class="cd-btn cd-out">LOG OUT</button></div>
- <div class="cd-kpis">${[['TOTAL STUDENTS',n.total],['ACTIVE',all.filter(s=>s.status==='Active').length],['BOYS',n.male],['GIRLS',n.female],['TEACHING STAFF',staff],['ATTENDANCE TODAY',ad.marked?ad.rate+'%':'—'],['FEES COLLECTED',kshC(fee.paid).replace('KSh ','')]].map(k=>`<div><label>${k[0]}</label><strong>${k[1]}</strong></div>`).join('')}</div>
+ box.innerHTML=`<div class="cd-kpis">${[['TOTAL STUDENTS',n.total],['ACTIVE',all.filter(s=>s.status==='Active').length],['BOYS',n.male],['GIRLS',n.female],['TEACHING STAFF',staff],['ATTENDANCE TODAY',ad.marked?ad.rate+'%':'—'],['FEES COLLECTED',kshC(fee.paid).replace('KSh ','')]].map(k=>`<div><label>${k[0]}</label><strong>${k[1]}</strong></div>`).join('')}</div>
  <div class="cd-actions">${[['STUDENTS','students'],['PARENTS','parents'],['ATTENDANCE','attendance'],['FEES','fees'],['EXAMINATIONS','exams'],['STAFF','teachers'],['LIBRARY','library'],['REPORTS','reports'],['MESSAGES','communication'],['SETTINGS','settings']].map(x=>`<button type="button" class="cd-btn" data-go="${x[1]}">${x[0]}</button>`).join('')}</div>
  <h2>SEARCH STUDENT</h2><form class="cd-search"><label for="cdQ">NAME / ADM NO / CLASS / PARENT:</label><input id="cdQ"><button class="cd-btn">SEARCH</button><button type="reset" class="cd-btn">CLEAR</button></form>
  <h2>STUDENTS BY CLASS</h2>${table(['CLASS','BOYS','GIRLS','TOTAL','ACTIVE','INACTIVE'],Object.keys(by).sort().map(k=>[k,by[k].m,by[k].f,by[k].t,by[k].a,by[k].t-by[k].a]))}
@@ -3322,9 +3324,18 @@ function classicTop(on,isDash){
  document.body.classList.toggle('classic-ui',on);
  let top=$('classicTop');if(!on){if(top)top.remove();return;}
  if(!top){top=document.createElement('div');top.id='classicTop';document.querySelector('.page-content').prepend(top);}
- const navs=[...document.querySelectorAll('.sidebar .nav-item[data-page]')].filter(b=>!b.classList.contains('hidden'));
+ const sc=getSchool(),role=currentUser.role,navs=[...document.querySelectorAll('.sidebar .nav-item[data-page]')].filter(b=>!b.classList.contains('hidden')&&canView(b.dataset.page));
+ const roleName={admin:'ADMINISTRATION',teacher:'TEACHER',accountant:'ACCOUNTANT',librarian:'LIBRARIAN'}[role]||String(role).toUpperCase();
  const name=isDash?'DASHBOARD':$('pageTitle').textContent;
- top.innerHTML=`<div class="cd-head"><button type="button" class="cd-menu-btn">☰ MENU</button><h1>${escH($('topSchoolName').textContent+' '+name)}</h1><span>Logged in: ${escH(currentUser.name||'')} (ADMIN)</span>${isDash?'':'<button type="button" class="cd-btn cd-home" data-go="dashboard">DASHBOARD</button>'}<div class="cd-menu hidden">${navs.map(b=>`<button type="button" data-go="${b.dataset.page}">${escH([...b.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('').trim())}</button>`).join('')}<button type="button" class="cd-out">LOG OUT</button></div></div>`;
+ const po=String(sc.address||sc.poBox||'').trim(),poTxt=po?(/^\d/.test(po)?'P.O. Box '+po:po):'';
+ const l1=[poTxt,sc.location,sc.county].map(x=>String(x||'').trim()).filter(Boolean).join(', ');
+ const l2=[sc.telephone?'Tel: '+sc.telephone:'',sc.mobile?'Mobile: '+sc.mobile:''].filter(Boolean).join('  |  ');
+ const web=String(sc.website||'').trim(),em=String(sc.email||'').trim();
+ const l3=[web?`<a href="${escH(web)}" target="_blank" rel="noopener">${escH(web.replace(/^https?:\/\//i,'').replace(/\/$/,''))}</a>`:'',em?`<a href="mailto:${escH(em)}">${escH(em)}</a>`:''].filter(Boolean).join('  |  ');
+ const hint=(role==='admin'&&!l1&&!l2&&!l3)?'<p class="cd-hint">Add the school address, telephone, website and email under Settings.</p>':'';
+ top.innerHTML=`<div class="cd-barwrap"><div class="cd-bar"><button type="button" class="cd-menu-btn">☰ MENU</button>${isDash?'':'<button type="button" class="cd-btn cd-home" data-go="dashboard">DASHBOARD</button>'}<button type="button" class="cd-btn cd-out">LOG OUT</button></div><div class="cd-menu hidden">${navs.map(b=>`<button type="button" data-go="${b.dataset.page}">${escH([...b.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('').trim())}</button>`).join('')}<button type="button" class="cd-out">LOG OUT</button></div></div>
+ <div class="cd-id"><div class="cd-hlogo school-logo" id="cdHeadLogo"></div><div class="cd-txt"><h1>${escH(sc.name+' '+name)}</h1>${l1?`<p>${escH(l1)}</p>`:''}${l2?`<p>${escH(l2)}</p>`:''}${l3?`<p>${l3}</p>`:''}${hint}<p class="cd-who">Logged in: ${escH(currentUser.name||'')} (${roleName})</p></div></div>`;
+ paintLogo($('cdHeadLogo'),sc);
  top.querySelector('.cd-menu-btn').onclick=()=>top.querySelector('.cd-menu').classList.toggle('hidden');
- top.querySelector('.cd-out').onclick=()=>$('signOutBtn').click();
+ top.querySelectorAll('.cd-out').forEach(b=>b.onclick=()=>$('signOutBtn').click());
 }
