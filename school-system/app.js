@@ -465,6 +465,7 @@ function showPage(page){
  document.querySelectorAll('.heading-actions .btn-light,.module-panel .panel-heading .btn-light').forEach(b=>b.classList.toggle('hidden',!r.export));
  $('backDash').classList.toggle('hidden',isDash);
  if(isDash&&isAdmin){const el=document.querySelector('[data-stat="students"] .stat-number');if(el)el.textContent=String(stuNums().total);refreshDashLive();$('adminFeeStructure').innerHTML='';}
+ classicDash(isDash&&isAdmin);
  closeSidebar();window.scrollTo(0,0);
 }
 let tableRows=[],tablePage=1,tableHeads=[];const pgSize=()=>activePage()==='fees'?10:5;
@@ -3294,3 +3295,28 @@ $('libraryPage').addEventListener('click',e=>{
 $('libraryPage').addEventListener('input',e=>{if(e.target.id!=='libQ')return;const q=e.target.value.toLowerCase();document.querySelectorAll('#libraryPage tr[data-q]').forEach(r=>{r.style.display=r.dataset.q.includes(q)?'':'none';});});
 DASH_STATS.librarian=()=>{const s=libStats();return[['Total Books',String(s.total),'all registered books','blue','▥'],['Available Books',String(s.avail),'ready for borrowing','green','✓'],['Borrowed Books',String(s.out),'currently with members','purple','↗'],['Overdue Books',String(s.over),'past their return date','orange','⏰'],['Registered Students',String(s.mem),'with library access','blue','♙'],['Pending Returns',String(s.pend),'due within 3 days','purple','◷'],['Lost/Damaged Books',String(s.bad),'reported lost or damaged','orange','!']];};
 (()=>{const s=document.createElement('style');s.textContent='.lib-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}.lib-form input,.lib-form select,.lib-q{padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;width:100%;box-sizing:border-box}.lib-q{margin:0 0 10px}.lib-btn{border:1px solid var(--line);background:#f1f5fb;border-radius:6px;padding:5px 8px;font-size:11px;margin:2px;cursor:pointer}.tt.lib{min-width:600px}.tt.lib td.l{text-align:left}.lib-over{color:#b42318;font-weight:700}';document.head.appendChild(s);})();
+
+function classicDash(on){
+ document.body.classList.toggle('classic-dash',on);
+ let box=$('classicDash');if(!on){if(box)box.remove();return;}
+ if(!box){box=document.createElement('div');box.id='classicDash';$('dashboardPage').prepend(box);}
+ const all=allStudents(),n=stuNums(),staff=staffStats()[1][1],ad=attToday(),fee=feeTotals(),by={};
+ all.forEach(s=>{const c=by[s.cls]||(by[s.cls]={m:0,f:0,t:0,a:0});c.t++;if(s.gender==='Male')c.m++;if(s.gender==='Female')c.f++;if(s.status==='Active')c.a++;});
+ const navs=[...document.querySelectorAll('.sidebar .nav-item[data-page]')].filter(b=>!b.classList.contains('hidden'));
+ const table=(heads,rows)=>`<div class="cd-scroll"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(v=>`<td>${escH(String(v))}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${heads.length}">No records found</td></tr>`}</tbody></table></div>`;
+ const recent=list=>table(['STUDENT','ADM NO','CLASS','GENDER','STATUS','PARENT'],list.map(s=>[s.name,s.adm,s.cls,s.gender,s.status,s.gname]));
+ const latest=()=>all.slice(-8).reverse();
+ const logo=$('topLogo').innerHTML,title=$('topSchoolName').textContent;
+ box.innerHTML=`<div class="cd-head"><button type="button" class="cd-menu-btn">☰ MENU</button><h1>${escH(title)} DASHBOARD</h1><span>Logged in: ${escH(currentUser.name||'')} (ADMIN)</span><div class="cd-menu hidden">${navs.map(b=>`<button type="button" data-go="${b.dataset.page}">${escH([...b.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('').trim())}</button>`).join('')}<button type="button" class="cd-out">LOG OUT</button></div></div>
+ <div class="cd-brand"><div class="cd-logo school-logo">${logo}</div><svg viewBox="0 0 320 120" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 112h300M95 112V55h130v57M85 55l75-40 75 40zM20 112V70h75M225 70h75v42M145 112V82h30v30M160 15V3h22v8h-22M35 80h15v14H35zM65 80h15v14H65zM240 80h15v14h-15zM270 80h15v14h-15zM108 66h18v16h-18zM194 66h18v16h-18z"/><circle cx="160" cy="43" r="8"/></svg><button type="button" class="cd-btn cd-out">LOG OUT</button></div>
+ <div class="cd-kpis">${[['TOTAL STUDENTS',n.total],['ACTIVE',all.filter(s=>s.status==='Active').length],['BOYS',n.male],['GIRLS',n.female],['TEACHING STAFF',staff],['ATTENDANCE TODAY',ad.marked?ad.rate+'%':'—'],['FEES COLLECTED',kshC(fee.paid).replace('KSh ','')]].map(k=>`<div><label>${k[0]}</label><strong>${k[1]}</strong></div>`).join('')}</div>
+ <div class="cd-actions">${[['STUDENTS','students'],['PARENTS','parents'],['ATTENDANCE','attendance'],['FEES','fees'],['EXAMINATIONS','exams'],['STAFF','teachers'],['LIBRARY','library'],['REPORTS','reports'],['MESSAGES','communication'],['SETTINGS','settings']].map(x=>`<button type="button" class="cd-btn" data-go="${x[1]}">${x[0]}</button>`).join('')}</div>
+ <h2>SEARCH STUDENT</h2><form class="cd-search"><label for="cdQ">NAME / ADM NO / CLASS / PARENT:</label><input id="cdQ"><button class="cd-btn">SEARCH</button><button type="reset" class="cd-btn">CLEAR</button></form>
+ <h2>STUDENTS BY CLASS</h2>${table(['CLASS','BOYS','GIRLS','TOTAL','ACTIVE','INACTIVE'],Object.keys(by).sort().map(k=>[k,by[k].m,by[k].f,by[k].t,by[k].a,by[k].t-by[k].a]))}
+ <h2>RECENT STUDENTS</h2><div id="cdRecent">${recent(latest())}</div>`;
+ const q=s=>box.querySelector(s);
+ q('.cd-menu-btn').onclick=()=>q('.cd-menu').classList.toggle('hidden');
+ box.querySelectorAll('.cd-out').forEach(b=>b.onclick=()=>$('signOutBtn').click());
+ q('.cd-search').onsubmit=e=>{e.preventDefault();const v=q('#cdQ').value.toLowerCase().trim();q('#cdRecent').innerHTML=recent(v?all.filter(s=>[s.name,s.adm,s.cls,s.gname].join(' ').toLowerCase().includes(v)):latest());};
+ q('.cd-search').onreset=()=>{q('#cdRecent').innerHTML=recent(latest());};
+}
