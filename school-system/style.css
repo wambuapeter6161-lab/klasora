@@ -729,7 +729,7 @@ html.klasora-win .rp-col{flex:1 1 0;min-width:360px}
 }
 
 /* Classic desktop-style admin dashboard */
-body.classic-dash .sidebar,body.classic-dash .topbar,body.classic-dash .page-heading,body.classic-dash #schoolDashboardInfo,body.classic-dash #dashboardPage>:not(#classicDash){display:none!important}
+body.classic-dash .page-heading,body.classic-dash #schoolDashboardInfo,body.classic-dash #dashboardPage>:not(#classicDash){display:none!important}
 body.classic-dash .main{margin-left:0;width:100%;background:#eef0f2}
 body.classic-dash .page-content{padding:14px 18px;max-width:none}
 #classicDash{color:#1d355e}
@@ -757,3 +757,18 @@ body.classic-dash .page-content{padding:14px 18px;max-width:none}
 .cd-scroll table{width:100%;border-collapse:collapse;text-align:center;font-size:12px}
 .cd-scroll th{position:sticky;top:0;background:#e4e7eb;border:1px solid #c8cdd4;padding:8px}
 .cd-scroll td{padding:5px 8px}
+
+/* Classic layout on every admin page */
+body.classic-ui .sidebar,body.classic-ui .topbar,body.classic-ui #pageTitle,body.classic-ui #todayLabel,body.classic-ui #backDash{display:none!important}
+body.classic-ui .main{margin-left:0;width:100%;background:#eef0f2}
+body.classic-ui .page-content{padding:14px 18px;max-width:none}
+#classicTop{color:#1d355e;border-bottom:1px solid #ccd1d8;padding-bottom:10px;margin-bottom:12px}
+.cd-home{margin-left:auto}
+body.classic-ui .panel,body.classic-ui .stat-card,body.classic-ui .mini-stat{border:1px solid #bcc2ca;border-radius:0;box-shadow:none;background:#f6f7f8}
+body.classic-ui .stat-number,body.classic-ui .mini-stat strong{color:#8c1d2c}
+body.classic-ui .page-content .btn,body.classic-ui .page-content input,body.classic-ui .page-content select{border-radius:0;box-shadow:none}
+body.classic-ui .page-content .btn-light{background:#f6f7f8;border:1px solid #bcc2ca;color:#222;text-transform:uppercase}
+body.classic-ui .page-content table{background:#fff}
+body.classic-ui .page-content th{background:#e4e7eb;color:#1d355e;border:1px solid #c8cdd4;text-align:center}
+body.classic-ui .page-content td{text-align:center}
+body.classic-ui .panel h3{text-transform:uppercase;color:#1d355e}
