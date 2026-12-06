@@ -772,3 +772,24 @@ body.classic-ui .page-content table{background:#fff}
 body.classic-ui .page-content th{background:#e4e7eb;color:#1d355e;border:1px solid #c8cdd4;text-align:center}
 body.classic-ui .page-content td{text-align:center}
 body.classic-ui .panel h3{text-transform:uppercase;color:#1d355e}
+
+/* Flat, readable buttons everywhere in the admin area, including pop-ups */
+body.classic-ui :is(.page-content,.modal) :is(button,label.btn):not(.modal-close,.name-link,.cd-menu button){background:#f6f7f8!important;background-image:none!important;color:#14233d!important;border:1px solid #9aa3af!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important;transform:none!important;height:auto;min-height:34px;padding:7px 14px;font-size:13px!important;font-weight:700!important;line-height:1.3;opacity:1}
+body.classic-ui :is(.page-content,.modal) button:not(.modal-close,.name-link) *{color:#14233d!important;text-shadow:none!important;opacity:1}
+body.classic-ui :is(.page-content,.modal) :is(button,label.btn):not(.modal-close,.name-link):hover{background:#dce8f8!important}
+body.classic-ui :is(.page-content,.modal) button:is(.active,.on,.selected,[aria-selected="true"]){background:#cfdcf0!important;border:2px solid #1d355e!important}
+body.classic-ui :is(.page-content,.modal) button:disabled{opacity:.55}
+body.classic-ui :is(.page-content,.modal) .name-link{color:#123f8c!important}
+body.classic-ui .modal{border-radius:0;background:#fff;color:#14233d}
+body.classic-ui .modal-head{background:#e4e7eb!important;color:#14233d!important;border-radius:0}
+body.classic-ui .modal-head :is(h3,p,small){color:#14233d!important}
+
+/* Settings laid out across the screen */
+body.classic-ui #settingsPage .settings-panel{max-width:none;width:100%}
+body.classic-ui #schoolPanel:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+body.classic-ui #schoolPanel>*{grid-column:1/-1;min-width:0}
+body.classic-ui #schoolPanel>.streams-box{grid-column:auto;margin:0}
+body.classic-ui #schoolPanel>.form-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+body.classic-ui #schoolPanel .form-fields input{width:100%;font-size:14px;color:#14233d}
+@media(max-width:1000px){body.classic-ui #schoolPanel>.form-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){body.classic-ui #schoolPanel>.streams-box{grid-column:1/-1}body.classic-ui #schoolPanel>.form-fields{grid-template-columns:1fr}}
